@@ -5,6 +5,7 @@ const Invitation = require('../models/Invitation');
 const Guest = require('../models/Guest');
 const { auth } = require('../middleware/auth');
 const { slugify } = require('../utils/slugify');
+const { imageSize } = require('../utils/imageSize');
 
 const router = express.Router();
 
@@ -73,6 +74,14 @@ router.get('/:id/preview', async (req, res) => {
     if (!invitation || !invitation.isActive) {
       return res.status(404).json({ message: 'Invitation not found' });
     }
+    // Size of an uploaded image, so the preview card can be laid out before the image downloads
+    const image = invitation.customStyles?.backgroundImage || '';
+    let size = null;
+    const dataUrl = /^data:image\/[a-z+.-]+;base64,(.+)$/i.exec(image);
+    if (dataUrl) {
+      size = imageSize(Buffer.from(dataUrl[1].slice(0, 200000), 'base64'));
+    }
+
     res.set('Cache-Control', 'public, max-age=300');
     res.json({
       _id: invitation._id,
@@ -83,7 +92,10 @@ router.get('/:id/preview', async (req, res) => {
       eventTime: invitation.eventTime,
       venue: invitation.venue,
       language: invitation.language || 'en',
-      hasImage: !!invitation.customStyles?.backgroundImage
+      hasImage: !!image,
+      imageWidth: size?.width,
+      imageHeight: size?.height,
+      imageType: size?.type
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

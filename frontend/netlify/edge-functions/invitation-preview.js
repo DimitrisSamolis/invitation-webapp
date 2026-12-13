@@ -1,23 +1,40 @@
 /**
- * Link previews for shared invitations (Viber, WhatsApp, Messenger, Telegram, ...).
+ * Link previews for shared invitations (Viber, WhatsApp, Messenger, Telegram, iMessage, ...).
  *
- * The app is a single-page app, so link-preview crawlers only see the empty index.html.
- * For crawler requests to /invitation/:id this function fetches a small summary from the API
- * and adds Open Graph tags (title, date, venue, picture). Normal visitors are passed straight
- * through to the app, so guests never wait on this.
+ * The app is a single-page app, so preview crawlers would only see the empty index.html.
+ * This function fetches a small summary of the invitation from the API and adds
+ * Open Graph / Twitter tags (title, date, venue, picture) to the HTML.
+ *
+ * It runs for every request, because many preview tools use ordinary browser user agents.
+ * Known crawlers may wait longer for the API (it can be waking up on Render's free tier);
+ * everyone else gets a short timeout, so guests are never held up.
  *
  * Optional Netlify environment variables:
  *   API_URL    API base URL (default: https://invitation-webapp.onrender.com/api)
  *   TIME_ZONE  Time zone used to show the event date (default: Europe/Athens)
  */
 
-const CRAWLERS = /facebookexternalhit|facebot|whatsapp|viber|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|redditbot|embedly|vkshare|applebot|googlebot|bingbot|snapchat|line\//i;
+const CRAWLERS = /bot\b|crawler|spider|preview|facebookexternalhit|facebot|whatsapp|viber|telegram|twitterbot|slack|discord|linkedin|skypeuripreview|pinterest|embedly|vkshare|applebot|snapchat|line\/|signal|opengraph|metainspector|iframely/i;
 
 const DEFAULT_API = 'https://invitation-webapp.onrender.com/api';
 
+const EVENT_EMOJI = { wedding: '💍', birthday: '🎂', corporate: '💼', party: '🎉', other: '✉️' };
+
 const TEXT = {
-  en: { hostedBy: (name) => `Hosted by ${name}`, invited: "You're invited!", locale: 'en-US', ogLocale: 'en_US' },
-  el: { hostedBy: (name) => `Διοργάνωση: ${name}`, invited: 'Είστε καλεσμένοι!', locale: 'el-GR', ogLocale: 'el_GR' }
+  en: {
+    hostedBy: (name) => `Hosted by ${name}`,
+    invited: "You're invited!",
+    siteName: 'Invitation',
+    locale: 'en-US',
+    ogLocale: 'en_US'
+  },
+  el: {
+    hostedBy: (name) => `Διοργάνωση: ${name}`,
+    invited: 'Είστε καλεσμένοι!',
+    siteName: 'Πρόσκληση',
+    locale: 'el-GR',
+    ogLocale: 'el_GR'
+  }
 };
 
 function env(name) {
@@ -46,74 +63,102 @@ function formatDate(value, text) {
   }
 }
 
-export default async (request, context) => {
-  const userAgent = request.headers.get('user-agent') || '';
-  if (!CRAWLERS.test(userAgent)) {
-    return context.next();
+async function fetchPreview(api, id, timeoutMs) {
+  try {
+    const res = await fetch(`${api}/invitations/${id}/preview`, { signal: AbortSignal.timeout(timeoutMs) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
   }
+}
 
+function buildTags(invitation, pageUrl, imageUrl) {
+  const text = invitation.language === 'el' ? TEXT.el : TEXT.en;
+  const emoji = EVENT_EMOJI[invitation.eventType] || EVENT_EMOJI.other;
+  const title = `${emoji} ${invitation.title || text.invited}`;
+
+  // e.g. "📅 Παρασκευή 26 Φεβρουαρίου 2027, 18:00 · 📍 Ιερός ναός ... · Διοργάνωση: ..."
+  const when = [formatDate(invitation.eventDate, text), invitation.eventTime].filter(Boolean).join(', ');
+  const description = [
+    when ? `📅 ${when}` : '',
+    invitation.venue ? `📍 ${invitation.venue}` : '',
+    invitation.hostName ? text.hostedBy(invitation.hostName) : ''
+  ].filter(Boolean).join(' · ');
+
+  const t = escapeHtml(title);
+  const d = escapeHtml(description);
+  const tags = [
+    `<title>${t}</title>`,
+    `<meta name="description" content="${d}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="${escapeHtml(text.siteName)}">`,
+    `<meta property="og:title" content="${t}">`,
+    `<meta property="og:description" content="${d}">`,
+    `<meta property="og:url" content="${escapeHtml(pageUrl)}">`,
+    `<meta property="og:locale" content="${text.ogLocale}">`,
+    `<meta name="twitter:card" content="${imageUrl ? 'summary_large_image' : 'summary'}">`,
+    `<meta name="twitter:title" content="${t}">`,
+    `<meta name="twitter:description" content="${d}">`
+  ];
+  if (imageUrl) {
+    const img = escapeHtml(imageUrl);
+    tags.push(
+      `<meta property="og:image" content="${img}">`,
+      `<meta property="og:image:secure_url" content="${img}">`,
+      `<meta property="og:image:alt" content="${t}">`,
+      `<meta name="twitter:image" content="${img}">`
+    );
+    if (invitation.imageType) tags.push(`<meta property="og:image:type" content="${escapeHtml(invitation.imageType)}">`);
+    if (invitation.imageWidth && invitation.imageHeight) {
+      tags.push(
+        `<meta property="og:image:width" content="${Number(invitation.imageWidth)}">`,
+        `<meta property="og:image:height" content="${Number(invitation.imageHeight)}">`
+      );
+    }
+  }
+  return tags.join('\n  ');
+}
+
+export default async (request, context) => {
   const url = new URL(request.url);
   const id = url.pathname.split('/')[2] || '';
   if (!/^[a-f0-9]{24}$/i.test(id)) {
     return context.next();
   }
 
+  const isCrawler = CRAWLERS.test(request.headers.get('user-agent') || '');
   const api = (env('API_URL') || DEFAULT_API).replace(/\/+$/, '');
 
-  let invitation;
-  try {
-    // The API may be waking up (Render free tier); give up after 8s and serve the plain page
-    const res = await fetch(`${api}/invitations/${id}/preview`, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return context.next();
-    invitation = await res.json();
-  } catch {
-    return context.next();
-  }
+  // Fetch the summary and the page in parallel
+  const [invitation, page] = await Promise.all([
+    fetchPreview(api, id, isCrawler ? 8000 : 1500),
+    context.next()
+  ]);
 
-  const page = await context.next();
   const contentType = page.headers.get('content-type') || '';
-  if (!contentType.includes('text/html')) {
+  if (!invitation || !contentType.includes('text/html')) {
     return page;
   }
 
-  const text = invitation.language === 'el' ? TEXT.el : TEXT.en;
-  const title = invitation.title || text.invited;
-  const description = [
-    invitation.hostName ? text.hostedBy(invitation.hostName) : '',
-    formatDate(invitation.eventDate, text),
-    invitation.eventTime,
-    invitation.venue
-  ].filter(Boolean).join(' · ');
   const pageUrl = `${url.origin}${url.pathname}`;
-  const image = invitation.hasImage ? `${api}/invitations/${id}/image` : '';
-
-  const tags = [
-    `<title>${escapeHtml(title)}</title>`,
-    `<meta name="description" content="${escapeHtml(description)}">`,
-    `<meta property="og:type" content="website">`,
-    `<meta property="og:title" content="${escapeHtml(title)}">`,
-    `<meta property="og:description" content="${escapeHtml(description)}">`,
-    `<meta property="og:url" content="${escapeHtml(pageUrl)}">`,
-    `<meta property="og:locale" content="${text.ogLocale}">`,
-    image ? `<meta property="og:image" content="${escapeHtml(image)}">` : '',
-    `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`,
-    `<meta name="twitter:title" content="${escapeHtml(title)}">`,
-    `<meta name="twitter:description" content="${escapeHtml(description)}">`,
-    image ? `<meta name="twitter:image" content="${escapeHtml(image)}">` : ''
-  ].filter(Boolean).join('\n  ');
+  // Served through Netlify (see invitation-image.js) so the picture loads fast and is cached
+  const imageUrl = invitation.hasImage ? `${url.origin}/og-image/${id}` : '';
 
   let html = await page.text();
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, '');
-  html = html.replace(/<html lang="[^"]*"/i, `<html lang="${invitation.language === 'el' ? 'el' : 'en'}"`);
-  html = html.replace(/<\/head>/i, `  ${tags}\n</head>`);
+  // Replace the app's generic tags with the invitation's own
+  html = html
+    .replace(/<title>[\s\S]*?<\/title>/i, '')
+    .replace(/<meta\s+(?:property|name)="(?:og:[^"]*|twitter:[^"]*|description)"[^>]*>\s*/gi, '')
+    .replace(/<html lang="[^"]*"/i, `<html lang="${invitation.language === 'el' ? 'el' : 'en'}"`)
+    .replace(/<\/head>/i, `  ${buildTags(invitation, pageUrl, imageUrl)}\n</head>`);
 
   const headers = new Headers(page.headers);
   headers.delete('content-length');
-  // This HTML differs for crawlers, so shared caches must not reuse it for visitors
-  headers.set('vary', 'User-Agent');
   return new Response(html, { status: page.status, headers });
 };
 
 export const config = {
-  path: '/invitation/*'
+  path: '/invitation/*',
+  // If anything goes wrong here, serve the normal page instead of an error
+  onError: 'bypass'
 };
