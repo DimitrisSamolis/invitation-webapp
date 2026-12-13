@@ -1,22 +1,22 @@
 @if (loading) {
 <div class="loading">
   <mat-spinner diameter="50"></mat-spinner>
-  <p>Loading invitation...</p>
+  <p>{{ 'guest.loading' | t }}</p>
 </div>
 } @else if (!invitation) {
 <div class="error-page">
   <div class="error-content">
     <mat-icon>error_outline</mat-icon>
-    <h1>Invitation Not Found</h1>
-    <p>The invitation you're looking for doesn't exist or has been removed.</p>
+    <h1>{{ 'guest.notFoundTitle' | t }}</h1>
+    <p>{{ 'guest.notFoundText' | t }}</p>
   </div>
 </div>
 } @else if (!invitation.isActive) {
 <div class="error-page">
   <div class="error-content">
     <mat-icon>lock_outline</mat-icon>
-    <h1>Invitation Not Available</h1>
-    <p>This invitation is not currently active.</p>
+    <h1>{{ 'guest.inactiveTitle' | t }}</h1>
+    <p>{{ 'guest.inactiveText' | t }}</p>
   </div>
 </div>
 } @else {
@@ -28,10 +28,13 @@
 
   <div class="overlay"></div>
 
+  <!-- Language switch for guests (not saved, defaults to the invitation's language) -->
+  <app-language-toggle class="guest-lang-toggle" [persist]="false" [light]="true"></app-language-toggle>
+
   <!-- Floating Header -->
   <div class="floating-header">
     <h1>{{ invitation.title }}</h1>
-    <p class="hosted-by"> Hosted by {{ invitation.hostName }}</p>
+    <p class="hosted-by">{{ 'guest.hostedBy' | t: { name: invitation.hostName } }}</p>
   </div>
 
   <!-- Animated Envelope -->
@@ -43,7 +46,7 @@
         <div class="envelope-letter">
           <div class="letter-content">
             <mat-icon class="letter-icon">{{ getEventIcon(invitation.eventType) }}</mat-icon>
-            <span class="letter-text">You're Invited!</span>
+            <span class="letter-text">{{ 'guest.invited' | t }}</span>
           </div>
         </div>
       </div>
@@ -51,7 +54,7 @@
     </div>
     <p class="tap-hint">
       <mat-icon>touch_app</mat-icon>
-      Tap to open
+      {{ 'guest.tapToOpen' | t }}
     </p>
   </div>
 

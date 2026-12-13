@@ -94,6 +94,12 @@ const invitationSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  // Default language guests see the invitation in
+  language: {
+    type: String,
+    enum: ['el', 'en'],
+    default: 'en'
+  },
   slug: {
     type: String,
     required: true,

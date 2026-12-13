@@ -1,9 +1,9 @@
 <div class="container">
   <div class="header">
-    <h1>Admin Dashboard</h1>
+    <h1>{{ 'dashboard.title' | t }}</h1>
     <a mat-raised-button color="primary" routerLink="/admin/invitations/new">
       <mat-icon>add</mat-icon>
-      New Invitation
+      {{ 'dashboard.newInvitation' | t }}
     </a>
   </div>
 
@@ -13,29 +13,29 @@
   </div>
   } @else {
   <div class="quick-actions">
-    <h2>Quick Actions</h2>
+    <h2>{{ 'dashboard.quickActions' | t }}</h2>
     <div class="actions-grid">
       <a mat-stroked-button routerLink="/admin/invitations">
         <mat-icon>mail</mat-icon>
-        Manage Invitations
+        {{ 'dashboard.manageInvitations' | t }}
       </a>
       <a mat-stroked-button routerLink="/admin/guests">
         <mat-icon>people</mat-icon>
-        View All Guests
+        {{ 'dashboard.viewGuests' | t }}
       </a>
       <a mat-stroked-button routerLink="/admin/themes">
         <mat-icon>palette</mat-icon>
-        Customize Themes
+        {{ 'dashboard.customizeThemes' | t }}
       </a>
     </div>
   </div>
-  <h2>Statistics Overview</h2>
+  <h2>{{ 'dashboard.stats' | t }}</h2>
   <div class="stats-grid">
     <mat-card class="stat-card">
       <mat-card-content>
         <mat-icon>mail</mat-icon>
         <div class="stat-value">{{ stats.totalInvitations }}</div>
-        <div class="stat-label">Total Invitations</div>
+        <div class="stat-label">{{ 'dashboard.totalInvitations' | t }}</div>
       </mat-card-content>
     </mat-card>
 
@@ -43,7 +43,7 @@
       <mat-card-content>
         <mat-icon>visibility</mat-icon>
         <div class="stat-value">{{ stats.activeInvitations }}</div>
-        <div class="stat-label">Active Invitations</div>
+        <div class="stat-label">{{ 'dashboard.activeInvitations' | t }}</div>
       </mat-card-content>
     </mat-card>
 
@@ -51,7 +51,7 @@
       <mat-card-content>
         <mat-icon>people</mat-icon>
         <div class="stat-value">{{ stats.totalGuests }}</div>
-        <div class="stat-label">Total Guests</div>
+        <div class="stat-label">{{ 'dashboard.totalGuests' | t }}</div>
       </mat-card-content>
     </mat-card>
 
@@ -59,7 +59,7 @@
       <mat-card-content>
         <mat-icon>check_circle</mat-icon>
         <div class="stat-value">{{ stats.confirmedGuests }}</div>
-        <div class="stat-label">Confirmed</div>
+        <div class="stat-label">{{ 'status.confirmed' | t }}</div>
       </mat-card-content>
     </mat-card>
 
@@ -67,7 +67,7 @@
       <mat-card-content>
         <mat-icon>schedule</mat-icon>
         <div class="stat-value">{{ stats.pendingResponses }}</div>
-        <div class="stat-label">Pending</div>
+        <div class="stat-label">{{ 'status.pending' | t }}</div>
       </mat-card-content>
     </mat-card>
 
@@ -75,7 +75,7 @@
       <mat-card-content>
         <mat-icon>cancel</mat-icon>
         <div class="stat-value">{{ stats.declinedGuests }}</div>
-        <div class="stat-label">Declined</div>
+        <div class="stat-label">{{ 'status.declined' | t }}</div>
       </mat-card-content>
     </mat-card>
   </div>

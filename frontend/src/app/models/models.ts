@@ -32,7 +32,9 @@ export interface Invitation {
   dressCode?: string;
   additionalInfo?: string;
   isActive: boolean;
-  slug: string;
+  /** Default language guests see ('el' Greek, 'en' English) */
+  language?: 'el' | 'en';
+  slug?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -43,12 +45,38 @@ export interface Guest {
   name: string;
   email: string;
   phone?: string;
+  /** Total people in this response (adults + children); 0 when declined */
   numberOfGuests: number;
+  adults?: number;
+  children?: number;
   rsvpStatus: 'pending' | 'confirmed' | 'declined';
   dietaryRestrictions?: string;
   message?: string;
   respondedAt?: Date;
   createdAt?: Date;
+}
+
+/** Data a guest sends when responding */
+export interface RsvpRequest {
+  name: string;
+  rsvpStatus: 'confirmed' | 'declined';
+  adults?: number;
+  children?: number;
+  email?: string;
+  phone?: string;
+  message?: string;
+  dietaryRestrictions?: string;
+  /** Sent when changing an earlier answer from the same browser */
+  guestId?: string;
+  editToken?: string;
+}
+
+export interface RsvpResult {
+  guest: Guest;
+  /** Secret that lets this browser change the answer later */
+  editToken: string;
+  /** true when an earlier answer was changed instead of a new one created */
+  updated: boolean;
 }
 
 export interface Theme {

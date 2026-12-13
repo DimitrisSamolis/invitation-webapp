@@ -1,21 +1,21 @@
 <div class="hero-section">
   <div class="hero-content">
-    <h1>Create Custom Invitations</h1>
-    <p>Design and share stunning digital invitations for any occasion</p>
+    <h1>{{ 'home.heroTitle' | t }}</h1>
+    <p>{{ 'home.heroSubtitle' | t }}</p>
     @if (isLoggedIn()) {
     <a mat-raised-button color="primary" routerLink="/admin/invitations/new">
       <mat-icon>add</mat-icon>
-      Create Invitation
+      {{ 'home.createInvitation' | t }}
     </a>
     } @else {
     <div class="hero-buttons">
       <a mat-raised-button color="primary" routerLink="/login">
         <mat-icon>login</mat-icon>
-        Login
+        {{ 'home.login' | t }}
       </a>
       <a mat-stroked-button class="register-btn" routerLink="/login">
         <mat-icon>person_add</mat-icon>
-        Register
+        {{ 'home.register' | t }}
       </a>
     </div>
     }
@@ -24,7 +24,7 @@
 
 @if (isLoggedIn()) {
 <div class="container">
-  <h2>Featured Invitations</h2>
+  <h2>{{ 'home.featured' | t }}</h2>
 
   @if (loading) {
   <div class="loading">
@@ -33,7 +33,7 @@
   } @else if (invitations.length === 0) {
   <div class="empty-state">
     <mat-icon>inbox</mat-icon>
-    <p>No invitations available yet</p>
+    <p>{{ 'home.noInvitations' | t }}</p>
   </div>
   } @else {
   <div class="card-container">
@@ -42,19 +42,19 @@
       <mat-card-header>
         <mat-icon mat-card-avatar>{{ getEventIcon(invitation.eventType) }}</mat-icon>
         <mat-card-title>{{ invitation.title }}</mat-card-title>
-        <mat-card-subtitle>{{ invitation.eventType | titlecase }}</mat-card-subtitle>
+        <mat-card-subtitle>{{ 'eventType.' + invitation.eventType | t }}</mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
-        <p><mat-icon>event</mat-icon> {{ invitation.eventDate | date:'mediumDate' }}</p>
+        <p><mat-icon>event</mat-icon> {{ invitation.eventDate | ldate:'medium' }}</p>
         <p><mat-icon>schedule</mat-icon> {{ invitation.eventTime }}</p>
         <p><mat-icon>location_on</mat-icon> {{ invitation.venue }}</p>
       </mat-card-content>
       <mat-card-actions (click)="$event.stopPropagation()">
         <a mat-button color="primary" [routerLink]="['/invitation', invitation._id]">
-          Preview Invitation
+          {{ 'home.previewInvitation' | t }}
         </a>
         <a mat-button color="accent" [routerLink]="['/admin/invitations/edit', invitation._id]">
-          Edit Invitation
+          {{ 'home.editInvitation' | t }}
         </a>
       </mat-card-actions>
     </mat-card>
@@ -65,22 +65,22 @@
 } @else {
 <div class="container">
   <div class="features-section">
-    <h2>Why Choose Our Platform?</h2>
+    <h2>{{ 'home.whyChoose' | t }}</h2>
     <div class="features-grid">
       <div class="feature-card">
         <mat-icon>palette</mat-icon>
-        <h3>Various Themes</h3>
-        <p>Choose from stunning animated themes for any occasion</p>
+        <h3>{{ 'home.feature1Title' | t }}</h3>
+        <p>{{ 'home.feature1Text' | t }}</p>
       </div>
       <div class="feature-card">
         <mat-icon>share</mat-icon>
-        <h3>Easy Sharing</h3>
-        <p>Share your invitations with a simple link</p>
+        <h3>{{ 'home.feature2Title' | t }}</h3>
+        <p>{{ 'home.feature2Text' | t }}</p>
       </div>
       <div class="feature-card">
         <mat-icon>how_to_reg</mat-icon>
-        <h3>Response Tracking</h3>
-        <p>Track guest responses in real-time</p>
+        <h3>{{ 'home.feature3Title' | t }}</h3>
+        <p>{{ 'home.feature3Text' | t }}</p>
       </div>
     </div>
   </div>

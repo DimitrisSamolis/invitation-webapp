@@ -9,6 +9,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { AuthService } from '../../services/auth.service';
+import { I18nService } from '../../i18n/i18n.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 
 @Component({
   selector: 'app-login',
@@ -21,7 +23,8 @@ import { AuthService } from '../../services/auth.service';
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatTabsModule
+    MatTabsModule,
+    TranslatePipe
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
@@ -37,7 +40,8 @@ export class LoginComponent {
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private i18n: I18nService
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -63,7 +67,7 @@ export class LoginComponent {
         this.router.navigate(['/admin']);
       },
       error: (err) => {
-        this.error = err.error?.message || 'Login failed';
+        this.error = err.error?.message || this.i18n.t('login.loginFailed');
         this.loading = false;
       }
     });
@@ -81,7 +85,7 @@ export class LoginComponent {
         this.router.navigate(['/admin']);
       },
       error: (err) => {
-        this.error = err.error?.message || 'Registration failed';
+        this.error = err.error?.message || this.i18n.t('login.registerFailed');
         this.loading = false;
       }
     });

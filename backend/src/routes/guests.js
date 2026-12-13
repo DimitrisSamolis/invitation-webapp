@@ -1,8 +1,16 @@
 const express = require('express');
-const { body, validationResult } = require('express-validator');
+const { body, param, validationResult } = require('express-validator');
 const Guest = require('../models/Guest');
 const Invitation = require('../models/Invitation');
 const { auth } = require('../middleware/auth');
+const {
+  ABSOLUTE_MAX_PARTY,
+  maxPartySize,
+  isRsvpClosed,
+  normalizePhone,
+  newEditToken,
+  hashToken
+} = require('../utils/rsvp');
 
 const router = express.Router();
 
@@ -59,62 +67,142 @@ router.get('/:id', auth, async (req, res) => {
   }
 });
 
-// Submit RSVP (public)
+// Public guest view of an RSVP (never includes the edit token hashes)
+function publicGuest(guest) {
+  const g = guest.toObject();
+  delete g.editTokenHashes;
+  delete g.phoneNormalized;
+  return g;
+}
+
+// Submit or change an RSVP (public)
+// Errors carry a `code` so the frontend can show them in the guest's language.
 router.post('/rsvp/:invitationId', [
-  body('name').trim().notEmpty().withMessage('Name is required'),
-  body('rsvpStatus').isIn(['confirmed', 'declined']).withMessage('Invalid RSVP status')
+  param('invitationId').isMongoId(),
+  body('name').trim().notEmpty().withMessage('Name is required').isLength({ max: 100 }),
+  body('rsvpStatus').isIn(['confirmed', 'declined']).withMessage('Invalid RSVP status'),
+  body('adults').optional({ values: 'null' }).isInt({ min: 0, max: ABSOLUTE_MAX_PARTY }).toInt(),
+  body('children').optional({ values: 'null' }).isInt({ min: 0, max: ABSOLUTE_MAX_PARTY }).toInt(),
+  body('numberOfGuests').optional({ values: 'null' }).isInt({ min: 0, max: ABSOLUTE_MAX_PARTY }).toInt(),
+  body('email').optional({ values: 'falsy' }).trim().isEmail().withMessage('Valid email is required'),
+  body('phone').optional({ values: 'falsy' }).trim().isLength({ max: 30 }),
+  body('message').optional({ values: 'falsy' }).isString().isLength({ max: 1000 }),
+  body('dietaryRestrictions').optional({ values: 'falsy' }).isString().isLength({ max: 500 }),
+  body('guestId').optional({ values: 'falsy' }).isMongoId(),
+  body('editToken').optional({ values: 'falsy' }).isString().isLength({ max: 100 })
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
+      return res.status(400).json({ code: 'INVALID_INPUT', errors: errors.array() });
     }
 
     const { invitationId } = req.params;
-    
+
     // Check if invitation exists and is active
-    const invitation = await Invitation.findById(invitationId);
+    const invitation = await Invitation.findById(invitationId).select('isActive rsvpDeadline maxGuests');
     if (!invitation || !invitation.isActive) {
-      return res.status(404).json({ message: 'Invitation not found or inactive' });
+      return res.status(404).json({ code: 'NOT_FOUND', message: 'Invitation not found or inactive' });
     }
 
-    // Check RSVP deadline
-    if (invitation.rsvpDeadline && new Date() > new Date(invitation.rsvpDeadline)) {
-      return res.status(400).json({ message: 'RSVP deadline has passed' });
+    if (isRsvpClosed(invitation)) {
+      return res.status(400).json({ code: 'RSVP_CLOSED', message: 'RSVP deadline has passed' });
     }
 
-    // Check if guest already RSVPd (only if email provided)
-    let existingGuest = null;
-    if (req.body.email) {
-      existingGuest = await Guest.findOne({ 
-        invitationId, 
-        email: req.body.email.toLowerCase() 
-      });
-    }
-    
-    if (existingGuest) {
-      // Update existing RSVP
-      existingGuest.name = req.body.name;
-      existingGuest.phone = req.body.phone || '';
-      existingGuest.numberOfGuests = req.body.numberOfGuests || 1;
-      existingGuest.rsvpStatus = req.body.rsvpStatus;
-      existingGuest.dietaryRestrictions = req.body.dietaryRestrictions || '';
-      existingGuest.message = req.body.message || '';
-      existingGuest.respondedAt = new Date();
-      
-      await existingGuest.save();
-      return res.json(existingGuest);
+    // Party size: adults + children, capped by the invitation's "max guests per RSVP"
+    const status = req.body.rsvpStatus;
+    let adults = 0;
+    let children = 0;
+    if (status === 'confirmed') {
+      adults = req.body.adults ?? req.body.numberOfGuests ?? 1;
+      children = req.body.children ?? 0;
+      if (adults < 1) {
+        return res.status(400).json({ code: 'ADULTS_REQUIRED', message: 'At least one adult is required' });
+      }
+      const max = maxPartySize(invitation);
+      if (adults + children > max) {
+        return res.status(400).json({ code: 'PARTY_TOO_LARGE', max, message: `Up to ${max} people per response` });
+      }
     }
 
-    // Create new guest
-    const guest = new Guest({
-      invitationId,
-      ...req.body,
+    const email = (req.body.email || '').toLowerCase();
+    const phone = req.body.phone || '';
+    const phoneNormalized = normalizePhone(phone);
+
+    // Only known fields are saved (no mass assignment from the request body)
+    const fields = {
+      name: req.body.name,
+      email,
+      phone,
+      phoneNormalized,
+      adults,
+      children,
+      numberOfGuests: adults + children,
+      rsvpStatus: status,
+      dietaryRestrictions: req.body.dietaryRestrictions || '',
+      message: req.body.message || '',
       respondedAt: new Date()
-    });
+    };
 
-    await guest.save();
-    res.status(201).json(guest);
+    // Find an earlier answer from the same guest:
+    // 1) the secret saved in their browser, 2) same phone, 3) same email
+    let existingGuest = null;
+    if (req.body.guestId && req.body.editToken) {
+      existingGuest = await Guest.findOne({
+        _id: req.body.guestId,
+        invitationId,
+        editTokenHashes: hashToken(req.body.editToken)
+      }).select('+editTokenHashes');
+    }
+    if (!existingGuest && phoneNormalized) {
+      existingGuest = await Guest.findOne({ invitationId, phoneNormalized }).select('+editTokenHashes');
+    }
+    if (!existingGuest && email) {
+      existingGuest = await Guest.findOne({ invitationId, email }).select('+editTokenHashes');
+    }
+
+    const editToken = newEditToken();
+    let guest;
+    if (existingGuest) {
+      Object.assign(existingGuest, fields);
+      // Keep a few tokens so the same guest can edit from more than one device
+      existingGuest.editTokenHashes = [...(existingGuest.editTokenHashes || []), hashToken(editToken)].slice(-5);
+      guest = await existingGuest.save();
+    } else {
+      guest = await new Guest({ invitationId, ...fields, editTokenHashes: [hashToken(editToken)] }).save();
+    }
+
+    res.status(existingGuest ? 200 : 201).json({
+      guest: publicGuest(guest),
+      editToken,
+      updated: !!existingGuest
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// Fetch the guest's own saved answer using the secret kept in their browser (public)
+router.post('/rsvp/:invitationId/lookup', [
+  param('invitationId').isMongoId(),
+  body('guestId').isMongoId(),
+  body('editToken').isString().isLength({ min: 1, max: 100 })
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ code: 'INVALID_INPUT', errors: errors.array() });
+    }
+
+    const guest = await Guest.findOne({
+      _id: req.body.guestId,
+      invitationId: req.params.invitationId,
+      editTokenHashes: hashToken(req.body.editToken)
+    });
+    if (!guest) {
+      return res.status(404).json({ code: 'NOT_FOUND', message: 'Response not found' });
+    }
+    res.json(publicGuest(guest));
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -188,12 +276,24 @@ router.patch('/:id/status', auth, async (req, res) => {
       return res.status(404).json({ message: 'Guest not found' });
     }
 
+    if (!['pending', 'confirmed', 'declined'].includes(req.body.rsvpStatus)) {
+      return res.status(400).json({ message: 'Invalid RSVP status' });
+    }
+
+    const update = {
+      rsvpStatus: req.body.rsvpStatus,
+      respondedAt: new Date()
+    };
+    // A guest who declined has a party of 0; confirming them by hand counts them as 1 adult
+    if (req.body.rsvpStatus === 'confirmed' && !(existingGuest.numberOfGuests >= 1)) {
+      update.adults = 1;
+      update.children = 0;
+      update.numberOfGuests = 1;
+    }
+
     const guest = await Guest.findByIdAndUpdate(
       req.params.id,
-      { 
-        rsvpStatus: req.body.rsvpStatus,
-        respondedAt: new Date()
-      },
+      update,
       { new: true }
     ).populate('invitationId', 'title');
     

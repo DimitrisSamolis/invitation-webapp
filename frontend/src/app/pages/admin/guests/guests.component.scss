@@ -64,6 +64,22 @@ h1 {
 .mini-stat.declined .count {
   color: #f44336;
 }
+.mini-stat.headcount .count {
+  color: #3f51b5;
+}
+.mini-stat .breakdown {
+  display: block;
+  margin-top: 2px;
+  color: #888;
+  font-size: 0.75rem;
+}
+
+.guest-phone {
+  display: block;
+  font-size: 0.8rem;
+  color: #888;
+  text-decoration: none;
+}
 
 .full-width {
   width: 100%;

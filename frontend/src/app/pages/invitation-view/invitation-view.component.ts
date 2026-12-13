@@ -12,6 +12,11 @@ import { Invitation } from '../../models/models';
 import { AnimationCanvasComponent, AnimationType } from '../../components/animation-canvas/animation-canvas.component';
 import { InvitationDetailsDialogComponent } from './invitation-details-dialog/invitation-details-dialog.component';
 import { RsvpDialogComponent } from './rsvp-dialog/rsvp-dialog.component';
+import { GuestService } from '../../services/guest.service';
+import { RsvpMemoryService } from '../../services/rsvp-memory.service';
+import { I18nService } from '../../i18n/i18n.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
+import { LanguageToggleComponent } from '../../components/language-toggle/language-toggle.component';
 
 @Component({
   selector: 'app-invitation-view',
@@ -24,7 +29,9 @@ import { RsvpDialogComponent } from './rsvp-dialog/rsvp-dialog.component';
     MatProgressSpinnerModule,
     MatDividerModule,
     MatDialogModule,
-    AnimationCanvasComponent
+    AnimationCanvasComponent,
+    TranslatePipe,
+    LanguageToggleComponent
   ],
   templateUrl: './invitation-view.component.html',
   styleUrl: './invitation-view.component.scss'
@@ -37,7 +44,10 @@ export class InvitationViewComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private invitationService: InvitationService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private i18n: I18nService,
+    private guestService: GuestService,
+    private rsvpMemory: RsvpMemoryService
   ) { }
 
   ngOnInit() {
@@ -46,7 +56,10 @@ export class InvitationViewComponent implements OnInit {
       this.invitationService.getById(id).subscribe({
         next: (data) => {
           this.invitation = data;
+          // Guests see the language the creator chose; they can switch with the toggle
+          this.i18n.setLang(data.language === 'el' ? 'el' : 'en', false);
           this.loading = false;
+          this.refreshStoredAnswer(id);
         },
         error: () => {
           this.loading = false;
@@ -55,12 +68,24 @@ export class InvitationViewComponent implements OnInit {
     }
   }
 
+  /** Bring the answer saved in this browser up to date (the host may have changed or removed it). */
+  private refreshStoredAnswer(invitationId: string) {
+    const stored = this.rsvpMemory.get(invitationId);
+    if (!stored) return;
+    this.guestService.lookupRsvp(invitationId, stored.guestId, stored.editToken).subscribe({
+      next: (guest) => this.rsvpMemory.refresh(invitationId, guest),
+      error: (err) => {
+        if (err?.status === 404) this.rsvpMemory.clear(invitationId);
+      }
+    });
+  }
+
   openDetailsDialog() {
     if (!this.invitation) return;
     this.envelopeClicked = true;
 
     const dialogRef = this.dialog.open(InvitationDetailsDialogComponent, {
-      data: { invitation: this.invitation },
+      data: { invitation: this.invitation, previous: this.rsvpMemory.get(this.invitation._id!) },
       panelClass: 'invitation-details-dialog-panel',
       maxWidth: '95vw',
       width: '500px'
@@ -77,7 +102,7 @@ export class InvitationViewComponent implements OnInit {
     if (!this.invitation) return;
 
     this.dialog.open(RsvpDialogComponent, {
-      data: { invitation: this.invitation },
+      data: { invitation: this.invitation, previous: this.rsvpMemory.get(this.invitation._id!) },
       panelClass: 'rsvp-dialog-panel',
       maxWidth: '95vw'
     });

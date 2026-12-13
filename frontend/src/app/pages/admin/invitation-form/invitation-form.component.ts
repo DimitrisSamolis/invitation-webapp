@@ -1,14 +1,14 @@
-import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, effect } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
+import { DateAdapter, MatNativeDateModule } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -23,6 +23,9 @@ import { InvitationService } from '../../../services/invitation.service';
 import { ThemeService } from '../../../services/theme.service';
 import { Theme, Invitation } from '../../../models/models';
 import { AnimationCanvasComponent } from '../../../components/animation-canvas/animation-canvas.component';
+import { I18nService, LANGUAGES, Lang } from '../../../i18n/i18n.service';
+import { TranslatePipe, LocalDatePipe } from '../../../i18n/translate.pipe';
+import { compressImage, ImageCompressError } from '../../../utils/image-compress';
 
 // Interface for built-in themes
 interface BuiltInTheme {
@@ -59,8 +62,9 @@ interface BuiltInTheme {
     MatDividerModule,
     ClipboardModule,
     MatDialogModule,
-    DatePipe,
-    AnimationCanvasComponent
+    AnimationCanvasComponent,
+    TranslatePipe,
+    LocalDatePipe
   ],
   templateUrl: './invitation-form.component.html',
   styleUrl: './invitation-form.component.scss'
@@ -83,7 +87,10 @@ export class InvitationFormComponent implements OnInit {
   previewDevice: 'desktop' | 'phone' = 'desktop';
   previewShowDetails = false;
   selectedBuiltInTheme: string | null = null;
-  private readonly MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+  languages = LANGUAGES;
+  // Largest photo accepted for processing; it is resized and compressed before saving
+  private readonly MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB
+  processingImage = false;
 
   // Built-in animated themes
   builtInThemes: { [eventType: string]: BuiltInTheme[] } = {
@@ -123,9 +130,16 @@ export class InvitationFormComponent implements OnInit {
     private themeService: ThemeService,
     private snackBar: MatSnackBar,
     private clipboard: Clipboard,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private i18n: I18nService,
+    private dateAdapter: DateAdapter<Date>
   ) {
+    // Datepicker month/day names follow the UI language
+    effect(() => this.dateAdapter.setLocale(this.i18n.locale()));
+
     this.invitationForm = this.fb.group({
+      // Language guests see by default. New invitations start with the creator's UI language.
+      language: [this.i18n.lang(), Validators.required],
       title: ['', Validators.required],
       eventType: ['wedding', Validators.required],
       eventDate: ['', Validators.required],
@@ -185,6 +199,7 @@ export class InvitationFormComponent implements OnInit {
       next: (invitation) => {
         this.invitationForm.patchValue({
           ...invitation,
+          language: invitation.language === 'el' ? 'el' : 'en',
           eventDate: new Date(invitation.eventDate),
           rsvpDeadline: invitation.rsvpDeadline ? new Date(invitation.rsvpDeadline) : null
         });
@@ -200,10 +215,19 @@ export class InvitationFormComponent implements OnInit {
         }
       },
       error: () => {
-        this.snackBar.open('Failed to load invitation', 'Close', { duration: 3000 });
+        this.notify('form.loadFailed');
         this.router.navigate(['/admin/invitations']);
       }
     });
+  }
+
+  private notify(key: string, duration = 3000) {
+    this.snackBar.open(this.i18n.t(key), this.i18n.t('common.close'), { duration });
+  }
+
+  /** Language used by the live preview: the language guests will see. */
+  get previewLang(): Lang {
+    return this.invitationForm.get('language')?.value === 'el' ? 'el' : 'en';
   }
 
   getShareableLink(): string {
@@ -214,20 +238,15 @@ export class InvitationFormComponent implements OnInit {
   copyLink() {
     const link = this.getShareableLink();
     this.clipboard.copy(link);
-    this.snackBar.open('Link copied to clipboard!', 'Close', { duration: 2000 });
+    this.notify('form.linkCopied', 2000);
   }
 
   onSubmit() {
     if (this.invitationForm.invalid) return;
 
     this.saving = true;
+    // The slug is generated on the server from the title (Unicode-safe, so Greek titles work)
     const formData = this.invitationForm.value;
-
-    // Generate slug from title
-    formData.slug = formData.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '');
 
     const request = this.isEdit
       ? this.invitationService.update(this.invitationId!, formData)
@@ -236,7 +255,7 @@ export class InvitationFormComponent implements OnInit {
     request.subscribe({
       next: (invitation) => {
         if (this.isEdit) {
-          this.snackBar.open('Invitation updated successfully', 'Close', { duration: 3000 });
+          this.notify('form.updated');
           this.router.navigate(['/admin/invitations']);
         } else {
           // Show success card with shareable link
@@ -245,7 +264,10 @@ export class InvitationFormComponent implements OnInit {
         }
       },
       error: (err) => {
-        this.snackBar.open(err.error?.message || 'Failed to save invitation', 'Close', { duration: 3000 });
+        const message = err.error?.message
+          || err.error?.errors?.map((e: { msg: string }) => e.msg).join(', ')
+          || this.i18n.t('form.saveFailed');
+        this.snackBar.open(message, this.i18n.t('common.close'), { duration: 3000 });
         this.saving = false;
       }
     });
@@ -287,31 +309,34 @@ export class InvitationFormComponent implements OnInit {
     }
   }
 
-  // Process the selected file
-  private handleFile(file: File) {
+  // Process the selected file: resize and compress so guests download a small image
+  private async handleFile(file: File) {
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      this.snackBar.open('Please select an image file', 'Close', { duration: 3000 });
+      this.notify('form.selectImage');
       return;
     }
 
-    // Validate file size
+    // Reject files too big to process in the browser
     if (file.size > this.MAX_FILE_SIZE) {
-      this.snackBar.open('Image size must be less than 5MB', 'Close', { duration: 3000 });
+      this.notify('form.imageTooLarge');
       return;
     }
 
-    // Read and convert to base64
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
+    this.processingImage = true;
+    try {
+      const result = await compressImage(file);
       this.imagePreview = result;
       this.invitationForm.get('customStyles.backgroundImage')?.setValue(result);
-    };
-    reader.onerror = () => {
-      this.snackBar.open('Failed to read image file', 'Close', { duration: 3000 });
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      const tooLarge = err instanceof ImageCompressError && err.reason === 'too-large';
+      this.notify(tooLarge ? 'form.gifTooLarge' : 'form.imageReadFailed');
+    } finally {
+      this.processingImage = false;
+      if (this.fileInput) {
+        this.fileInput.nativeElement.value = '';
+      }
+    }
   }
 
   // Remove background image

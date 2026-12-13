@@ -7,10 +7,10 @@
   <div class="dialog-header">
     <div class="event-badge">
       <mat-icon>{{ getEventIcon(data.invitation.eventType) }}</mat-icon>
-      <span>{{ data.invitation.eventType | titlecase }}</span>
+      <span>{{ 'eventType.' + data.invitation.eventType | t }}</span>
     </div>
     <h1>{{ data.invitation.title }}</h1>
-    <p class="hosted-by">Hosted by {{ data.invitation.hostName }}</p>
+    <p class="hosted-by">{{ 'guest.hostedBy' | t: { name: data.invitation.hostName } }}</p>
   </div>
 
   <div class="dialog-content">
@@ -19,15 +19,15 @@
       <div class="info-block">
         <mat-icon>event</mat-icon>
         <div>
-          <span class="label">Date</span>
-          <span class="value">{{ data.invitation.eventDate | date:'EEEE, MMMM d, yyyy' }}</span>
+          <span class="label">{{ 'guest.date' | t }}</span>
+          <span class="value">{{ data.invitation.eventDate | ldate:'long' }}</span>
         </div>
       </div>
 
       <div class="info-block">
         <mat-icon>schedule</mat-icon>
         <div>
-          <span class="label">Time</span>
+          <span class="label">{{ 'guest.time' | t }}</span>
           <span class="value">{{ data.invitation.eventTime }}</span>
         </div>
       </div>
@@ -39,13 +39,13 @@
     <div class="venue-section">
       <mat-icon>location_on</mat-icon>
       <div>
-        <span class="label">WHERE</span>
+        <span class="label">{{ 'guest.where' | t }}</span>
         <span class="value venue-name">{{ data.invitation.venue }}</span>
         <span class="address">{{ data.invitation.venueAddress }}</span>
         @if (data.invitation.venueMapUrl) {
         <a [href]="data.invitation.venueMapUrl" target="_blank" class="map-link">
           <mat-icon>map</mat-icon>
-          View on Map
+          {{ 'guest.viewOnMap' | t }}
         </a>
         }
       </div>
@@ -56,7 +56,7 @@
     <div class="info-block">
       <mat-icon>checkroom</mat-icon>
       <div>
-        <span class="label">Dress Code</span>
+        <span class="label">{{ 'guest.dressCode' | t }}</span>
         <span class="value">{{ data.invitation.dressCode }}</span>
       </div>
     </div>
@@ -65,7 +65,7 @@
     @if (data.invitation.description) {
     <mat-divider></mat-divider>
     <div class="description-section">
-      <h3>About This Event</h3>
+      <h3>{{ 'guest.about' | t }}</h3>
       <p>{{ data.invitation.description }}</p>
     </div>
     }
@@ -73,7 +73,7 @@
     @if (data.invitation.additionalInfo) {
     <mat-divider></mat-divider>
     <div class="additional-info">
-      <h3>Additional Information</h3>
+      <h3>{{ 'guest.additionalInfo' | t }}</h3>
       <p>{{ data.invitation.additionalInfo }}</p>
     </div>
     }
@@ -81,11 +81,11 @@
     @if (data.invitation.spotifyPlaylistUrl) {
     <mat-divider></mat-divider>
     <div class="spotify-section">
-      <h3><mat-icon>library_music</mat-icon> Event Playlist</h3>
-      <p>Check out our playlist for this event!</p>
+      <h3><mat-icon>library_music</mat-icon> {{ 'guest.playlist' | t }}</h3>
+      <p>{{ 'guest.playlistText' | t }}</p>
       <a [href]="data.invitation.spotifyPlaylistUrl" target="_blank" rel="noopener" class="spotify-link">
         <mat-icon>play_circle</mat-icon>
-        Open in Spotify
+        {{ 'guest.openSpotify' | t }}
       </a>
     </div>
     }
@@ -95,22 +95,47 @@
     <div class="deadline-section">
       <mat-icon>timer</mat-icon>
       <div>
-        <span class="label">Please Respond by</span>
-        <span class="value deadline">{{ data.invitation.rsvpDeadline | date:'MMMM d, yyyy' }}</span>
+        <span class="label">{{ 'guest.respondBy' | t }}</span>
+        <span class="value deadline">{{ data.invitation.rsvpDeadline | ldate:'full' }}</span>
       </div>
     </div>
     }
   </div>
 
   <div class="dialog-actions">
+    @if (previous) {
+    <div class="my-answer" [class.declined]="previous.rsvpStatus !== 'confirmed'">
+      <mat-icon>{{ previous.rsvpStatus === 'confirmed' ? 'check_circle' : 'cancel' }}</mat-icon>
+      <div>
+        <span class="label">{{ 'rsvp.alreadyResponded' | t }}</span>
+        <span class="value">
+          {{ previous.name }} · {{ (previous.rsvpStatus === 'confirmed' ? 'rsvp.attending' : 'rsvp.notAttending') | t }}
+        </span>
+        @if (previous.rsvpStatus === 'confirmed') {
+        <span class="party">{{ party(previous.adults, previous.children) }}</span>
+        }
+      </div>
+    </div>
+    }
+
+    @if (closed) {
+    <div class="responses-closed">
+      <mat-icon>event_busy</mat-icon>
+      <div>
+        <strong>{{ 'rsvp.closedTitle' | t }}</strong>
+        <p>{{ 'rsvp.closedText' | t: { date: (data.invitation.rsvpDeadline | ldate:'full') } }}</p>
+      </div>
+    </div>
+    } @else {
     <button mat-raised-button class="rsvp-button" (click)="onRsvpClick()">
-      <mat-icon>how_to_reg</mat-icon>
-      Respond Now
+      <mat-icon>{{ previous ? 'edit' : 'how_to_reg' }}</mat-icon>
+      {{ (previous ? 'rsvp.changeAnswer' : 'guest.respondNow') | t }}
     </button>
+    }
 
     @if (data.invitation.hostContact || data.invitation.hostEmail) {
     <div class="contact-info">
-      <p>Questions? Contact:</p>
+      <p>{{ 'guest.questions' | t }}</p>
       <div class="contact-links">
         @if (data.invitation.hostContact) {
         <a [href]="'tel:' + data.invitation.hostContact" class="contact-link">

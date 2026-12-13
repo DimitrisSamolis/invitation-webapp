@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Guest } from '../models/models';
+import { Guest, RsvpRequest, RsvpResult } from '../models/models';
 
 @Injectable({
   providedIn: 'root'
@@ -36,8 +36,13 @@ export class GuestService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  submitRsvp(invitationId: string, guestData: Partial<Guest>): Observable<Guest> {
-    return this.http.post<Guest>(`${this.apiUrl}/rsvp/${invitationId}`, guestData);
+  submitRsvp(invitationId: string, data: RsvpRequest): Observable<RsvpResult> {
+    return this.http.post<RsvpResult>(`${this.apiUrl}/rsvp/${invitationId}`, data);
+  }
+
+  /** Load the guest's own earlier answer using the secret saved in this browser */
+  lookupRsvp(invitationId: string, guestId: string, editToken: string): Observable<Guest> {
+    return this.http.post<Guest>(`${this.apiUrl}/rsvp/${invitationId}/lookup`, { guestId, editToken });
   }
 
   updateRsvpStatus(id: string, status: Guest['rsvpStatus']): Observable<Guest> {

@@ -9,9 +9,12 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { DatePipe, TitleCasePipe, SlicePipe } from '@angular/common';
+import { SlicePipe } from '@angular/common';
 import { GuestService } from '../../../services/guest.service';
 import { Guest } from '../../../models/models';
+import { I18nService } from '../../../i18n/i18n.service';
+import { TranslatePipe, LocalDatePipe } from '../../../i18n/translate.pipe';
+import { partyText } from '../../../utils/rsvp-rules';
 
 @Component({
   selector: 'app-guests',
@@ -27,9 +30,9 @@ import { Guest } from '../../../models/models';
     MatProgressSpinnerModule,
     MatSnackBarModule,
     MatTooltipModule,
-    DatePipe,
-    TitleCasePipe,
-    SlicePipe
+    SlicePipe,
+    TranslatePipe,
+    LocalDatePipe
   ],
   templateUrl: './guests.component.html',
   styleUrl: './guests.component.scss'
@@ -38,6 +41,7 @@ export class GuestsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private guestService = inject(GuestService);
   private snackBar = inject(MatSnackBar);
+  private i18n = inject(I18nService);
 
   guests: Guest[] = [];
   loading = true;
@@ -49,6 +53,10 @@ export class GuestsComponent implements OnInit {
   ngOnInit() {
     this.invitationId = this.route.snapshot.paramMap.get('invitationId');
     this.loadGuests();
+  }
+
+  private notify(key: string, duration = 3000) {
+    this.snackBar.open(this.i18n.t(key), this.i18n.t('common.close'), { duration });
   }
 
   loadGuests() {
@@ -63,13 +71,45 @@ export class GuestsComponent implements OnInit {
       },
       error: () => {
         this.loading = false;
-        this.snackBar.open('Failed to load guests', 'Close', { duration: 3000 });
+        this.notify('guests.loadFailed');
       }
     });
   }
 
   getStatusCount(status: string): number {
     return this.guests.filter(g => g.rsvpStatus === status).length;
+  }
+
+  /** Adults/children of a response; older responses only stored a total. */
+  private partyOf(guest: Guest): { adults: number; children: number } {
+    if (guest.adults !== undefined && guest.adults !== null) {
+      return { adults: guest.adults, children: guest.children || 0 };
+    }
+    return { adults: guest.numberOfGuests || 0, children: 0 };
+  }
+
+  /** People attending across all confirmed responses */
+  get headcount(): { adults: number; children: number; total: number } {
+    let adults = 0;
+    let children = 0;
+    for (const g of this.guests) {
+      if (g.rsvpStatus !== 'confirmed') continue;
+      const p = this.partyOf(g);
+      adults += p.adults;
+      children += p.children;
+    }
+    return { adults, children, total: adults + children };
+  }
+
+  partyLabel(guest: Guest): string {
+    if (guest.rsvpStatus === 'declined') return '-';
+    const p = this.partyOf(guest);
+    return partyText((key, params) => this.i18n.t(key, params), p.adults, p.children);
+  }
+
+  headcountLabel(): string {
+    const h = this.headcount;
+    return partyText((key, params) => this.i18n.t(key, params), h.adults, h.children);
   }
 
   getInvitationTitle(guest: Guest): string {
@@ -87,23 +127,23 @@ export class GuestsComponent implements OnInit {
           // Reassign array to trigger change detection
           this.guests = [...this.guests];
         }
-        this.snackBar.open('Status updated', 'Close', { duration: 2000 });
+        this.notify('guests.statusUpdated', 2000);
       },
       error: () => {
-        this.snackBar.open('Failed to update status', 'Close', { duration: 3000 });
+        this.notify('guests.statusUpdateFailed');
       }
     });
   }
 
   deleteGuest(guest: Guest) {
-    if (confirm(`Are you sure you want to remove ${guest.name}?`)) {
+    if (confirm(this.i18n.t('guests.confirmRemove', { name: guest.name }))) {
       this.guestService.delete(guest._id!).subscribe({
         next: () => {
           this.guests = this.guests.filter(g => g._id !== guest._id);
-          this.snackBar.open('Guest removed', 'Close', { duration: 2000 });
+          this.notify('guests.removed', 2000);
         },
         error: () => {
-          this.snackBar.open('Failed to remove guest', 'Close', { duration: 3000 });
+          this.notify('guests.removeFailed');
         }
       });
     }

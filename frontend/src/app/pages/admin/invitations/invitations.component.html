@@ -1,9 +1,9 @@
 <div class="container">
   <div class="header">
-    <h1>Invitations</h1>
+    <h1>{{ 'invitations.title' | t }}</h1>
     <a mat-raised-button color="primary" routerLink="/admin/invitations/new">
       <mat-icon>add</mat-icon>
-      New Invitation
+      {{ 'dashboard.newInvitation' | t }}
     </a>
   </div>
 
@@ -15,10 +15,10 @@
   <mat-card class="empty-state">
     <mat-card-content>
       <mat-icon>mail_outline</mat-icon>
-      <h2>No Invitations Yet</h2>
-      <p>Create your first invitation to get started</p>
+      <h2>{{ 'invitations.noneTitle' | t }}</h2>
+      <p>{{ 'invitations.noneText' | t }}</p>
       <a mat-raised-button color="primary" routerLink="/admin/invitations/new">
-        Create Invitation
+        {{ 'home.createInvitation' | t }}
       </a>
     </mat-card-content>
   </mat-card>
@@ -26,27 +26,27 @@
   <mat-card>
     <table mat-table [dataSource]="invitations" class="full-width">
       <ng-container matColumnDef="title">
-        <th mat-header-cell *matHeaderCellDef>Title</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'invitations.colTitle' | t }}</th>
         <td mat-cell *matCellDef="let inv">{{ inv.title }}</td>
       </ng-container>
 
       <ng-container matColumnDef="eventType">
-        <th mat-header-cell *matHeaderCellDef>Type</th>
-        <td mat-cell *matCellDef="let inv">{{ inv.eventType | titlecase }}</td>
+        <th mat-header-cell *matHeaderCellDef>{{ 'invitations.colType' | t }}</th>
+        <td mat-cell *matCellDef="let inv">{{ 'eventType.' + inv.eventType | t }}</td>
       </ng-container>
 
       <ng-container matColumnDef="eventDate">
-        <th mat-header-cell *matHeaderCellDef>Date</th>
-        <td mat-cell *matCellDef="let inv">{{ inv.eventDate | date:'mediumDate' }}</td>
+        <th mat-header-cell *matHeaderCellDef>{{ 'common.date' | t }}</th>
+        <td mat-cell *matCellDef="let inv">{{ inv.eventDate | ldate:'medium' }}</td>
       </ng-container>
 
       <ng-container matColumnDef="venue">
-        <th mat-header-cell *matHeaderCellDef>Address</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'invitations.colAddress' | t }}</th>
         <td mat-cell *matCellDef="let inv">{{ inv.venue }}</td>
       </ng-container>
 
       <ng-container matColumnDef="isActive">
-        <th mat-header-cell *matHeaderCellDef>Active</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'invitations.colActive' | t }}</th>
         <td mat-cell *matCellDef="let inv">
           <mat-slide-toggle [checked]="inv.isActive" (change)="toggleActive(inv)" color="primary">
           </mat-slide-toggle>
@@ -54,21 +54,21 @@
       </ng-container>
 
       <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
         <td mat-cell *matCellDef="let inv">
-          <button mat-icon-button (click)="copyLink(inv)" matTooltip="Copy Shareable Link" color="primary">
+          <button mat-icon-button (click)="copyLink(inv)" [matTooltip]="'invitations.copyLink' | t" color="primary">
             <mat-icon>share</mat-icon>
           </button>
-          <a mat-icon-button [routerLink]="['/invitation', inv._id]" matTooltip="Preview" target="_blank">
+          <a mat-icon-button [routerLink]="['/invitation', inv._id]" [matTooltip]="'common.preview' | t" target="_blank">
             <mat-icon>visibility</mat-icon>
           </a>
-          <a mat-icon-button [routerLink]="['/admin/guests', inv._id]" matTooltip="Manage Guests">
+          <a mat-icon-button [routerLink]="['/admin/guests', inv._id]" [matTooltip]="'invitations.manageGuests' | t">
             <mat-icon>people</mat-icon>
           </a>
-          <a mat-icon-button [routerLink]="['/admin/invitations/edit', inv._id]" matTooltip="Edit">
+          <a mat-icon-button [routerLink]="['/admin/invitations/edit', inv._id]" [matTooltip]="'common.edit' | t">
             <mat-icon>edit</mat-icon>
           </a>
-          <button mat-icon-button color="warn" (click)="deleteInvitation(inv)" matTooltip="Delete">
+          <button mat-icon-button color="warn" (click)="deleteInvitation(inv)" [matTooltip]="'common.delete' | t">
             <mat-icon>delete</mat-icon>
           </button>
         </td>

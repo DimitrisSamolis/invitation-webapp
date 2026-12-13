@@ -10,6 +10,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialogModule } from '@angular/material/dialog';
 import { ThemeService } from '../../../services/theme.service';
 import { Theme } from '../../../models/models';
+import { I18nService } from '../../../i18n/i18n.service';
+import { TranslatePipe } from '../../../i18n/translate.pipe';
 
 @Component({
   selector: 'app-themes',
@@ -23,7 +25,8 @@ import { Theme } from '../../../models/models';
     MatIconModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
-    MatDialogModule
+    MatDialogModule,
+    TranslatePipe
   ],
   templateUrl: './themes.component.html',
   styleUrl: './themes.component.scss'
@@ -39,7 +42,8 @@ export class ThemesComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private themeService: ThemeService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private i18n: I18nService
   ) {
     this.themeForm = this.fb.group({
       name: ['', Validators.required],
@@ -56,6 +60,10 @@ export class ThemesComponent implements OnInit {
     this.loadThemes();
   }
 
+  private notify(key: string, duration = 3000) {
+    this.snackBar.open(this.i18n.t(key), this.i18n.t('common.close'), { duration });
+  }
+
   loadThemes() {
     this.themeService.getAll().subscribe({
       next: (data) => {
@@ -64,7 +72,7 @@ export class ThemesComponent implements OnInit {
       },
       error: () => {
         this.loading = false;
-        this.snackBar.open('Failed to load themes', 'Close', { duration: 3000 });
+        this.notify('themes.loadFailed');
       }
     });
   }
@@ -105,26 +113,26 @@ export class ThemesComponent implements OnInit {
         } else {
           this.themes.push(theme);
         }
-        this.snackBar.open(`Theme ${this.editingTheme ? 'updated' : 'created'}`, 'Close', { duration: 2000 });
+        this.notify(this.editingTheme ? 'themes.updated' : 'themes.created', 2000);
         this.cancelEdit();
         this.saving = false;
       },
       error: () => {
-        this.snackBar.open('Failed to save theme', 'Close', { duration: 3000 });
+        this.notify('themes.saveFailed');
         this.saving = false;
       }
     });
   }
 
   deleteTheme(theme: Theme) {
-    if (confirm(`Delete theme "${theme.name}"?`)) {
+    if (confirm(this.i18n.t('themes.confirmDelete', { name: theme.name }))) {
       this.themeService.delete(theme._id!).subscribe({
         next: () => {
           this.themes = this.themes.filter(t => t._id !== theme._id);
-          this.snackBar.open('Theme deleted', 'Close', { duration: 2000 });
+          this.notify('themes.deleted', 2000);
         },
         error: () => {
-          this.snackBar.open('Failed to delete theme', 'Close', { duration: 3000 });
+          this.notify('themes.deleteFailed');
         }
       });
     }

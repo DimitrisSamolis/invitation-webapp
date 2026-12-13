@@ -7,12 +7,12 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { InvitationService } from '../../services/invitation.service';
 import { AuthService } from '../../services/auth.service';
 import { Invitation } from '../../models/models';
-import { DatePipe, TitleCasePipe } from '@angular/common';
+import { TranslatePipe, LocalDatePipe } from '../../i18n/translate.pipe';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, DatePipe, TitleCasePipe],
+  imports: [RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe, LocalDatePipe],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })

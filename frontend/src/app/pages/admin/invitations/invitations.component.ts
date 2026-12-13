@@ -9,10 +9,11 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Clipboard, ClipboardModule } from '@angular/cdk/clipboard';
 import { InvitationService } from '../../../services/invitation.service';
 import { Invitation } from '../../../models/models';
+import { I18nService } from '../../../i18n/i18n.service';
+import { TranslatePipe, LocalDatePipe } from '../../../i18n/translate.pipe';
 
 @Component({
   selector: 'app-invitations',
@@ -29,8 +30,8 @@ import { Invitation } from '../../../models/models';
     MatDialogModule,
     MatTooltipModule,
     ClipboardModule,
-    DatePipe,
-    TitleCasePipe
+    TranslatePipe,
+    LocalDatePipe
   ],
   templateUrl: './invitations.component.html',
   styleUrl: './invitations.component.scss'
@@ -43,11 +44,16 @@ export class InvitationsComponent implements OnInit {
   constructor(
     private invitationService: InvitationService,
     private snackBar: MatSnackBar,
-    private clipboard: Clipboard
+    private clipboard: Clipboard,
+    private i18n: I18nService
   ) { }
 
   ngOnInit() {
     this.loadInvitations();
+  }
+
+  private notify(key: string, duration = 3000) {
+    this.snackBar.open(this.i18n.t(key), this.i18n.t('common.close'), { duration });
   }
 
   loadInvitations() {
@@ -58,7 +64,7 @@ export class InvitationsComponent implements OnInit {
       },
       error: () => {
         this.loading = false;
-        this.snackBar.open('Failed to load invitations', 'Close', { duration: 3000 });
+        this.notify('invitations.loadFailed');
       }
     });
   }
@@ -66,7 +72,7 @@ export class InvitationsComponent implements OnInit {
   copyLink(invitation: Invitation) {
     const link = `${window.location.origin}/invitation/${invitation._id}`;
     this.clipboard.copy(link);
-    this.snackBar.open('Shareable link copied to clipboard!', 'Close', { duration: 2000 });
+    this.notify('invitations.linkCopied', 2000);
   }
 
   toggleActive(invitation: Invitation) {
@@ -78,20 +84,20 @@ export class InvitationsComponent implements OnInit {
         }
       },
       error: () => {
-        this.snackBar.open('Failed to update invitation', 'Close', { duration: 3000 });
+        this.notify('invitations.updateFailed');
       }
     });
   }
 
   deleteInvitation(invitation: Invitation) {
-    if (confirm(`Are you sure you want to delete "${invitation.title}"?`)) {
+    if (confirm(this.i18n.t('invitations.confirmDelete', { title: invitation.title }))) {
       this.invitationService.delete(invitation._id!).subscribe({
         next: () => {
           this.invitations = this.invitations.filter(i => i._id !== invitation._id);
-          this.snackBar.open('Invitation deleted', 'Close', { duration: 3000 });
+          this.notify('invitations.deleted');
         },
         error: () => {
-          this.snackBar.open('Failed to delete invitation', 'Close', { duration: 3000 });
+          this.notify('invitations.deleteFailed');
         }
       });
     }

@@ -1,8 +1,10 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const { body, validationResult } = require('express-validator');
 const Invitation = require('../models/Invitation');
 const Guest = require('../models/Guest');
 const { auth } = require('../middleware/auth');
+const { slugify } = require('../utils/slugify');
 
 const router = express.Router();
 
@@ -58,6 +60,69 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+// Lightweight public summary for link previews (Viber, WhatsApp, Messenger...)
+// Excludes the background image itself, which can be a large base64 string.
+router.get('/:id/preview', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'Invitation not found' });
+    }
+    const invitation = await Invitation.findById(req.params.id)
+      .select('title hostName eventType eventDate eventTime venue language isActive customStyles.backgroundImage')
+      .lean();
+    if (!invitation || !invitation.isActive) {
+      return res.status(404).json({ message: 'Invitation not found' });
+    }
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json({
+      _id: invitation._id,
+      title: invitation.title,
+      hostName: invitation.hostName,
+      eventType: invitation.eventType,
+      eventDate: invitation.eventDate,
+      eventTime: invitation.eventTime,
+      venue: invitation.venue,
+      language: invitation.language || 'en',
+      hasImage: !!invitation.customStyles?.backgroundImage
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// Background image as a real image URL (used as the link preview picture)
+router.get('/:id/image', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).end();
+    }
+    const invitation = await Invitation.findById(req.params.id)
+      .select('isActive customStyles.backgroundImage')
+      .lean();
+    const image = invitation && invitation.isActive ? invitation.customStyles?.backgroundImage : '';
+    if (!image) {
+      return res.status(404).end();
+    }
+
+    // Image given as a URL: send the crawler there
+    if (/^https?:\/\//i.test(image)) {
+      return res.redirect(302, image);
+    }
+
+    // Uploaded image stored as a data URL
+    const match = /^data:(image\/(?:jpeg|png|gif|webp));base64,(.+)$/i.exec(image);
+    if (!match) {
+      return res.status(404).end();
+    }
+    res.set('Content-Type', match[1].toLowerCase());
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.send(Buffer.from(match[2], 'base64'));
+  } catch (error) {
+    res.status(500).end();
+  }
+});
+
 // Get invitation by slug
 router.get('/slug/:slug', async (req, res) => {
   try {
@@ -80,7 +145,7 @@ router.post('/', auth, [
   body('venue').notEmpty().withMessage('Venue is required'),
   body('venueAddress').notEmpty().withMessage('Venue address is required'),
   body('hostName').notEmpty().withMessage('Host name is required'),
-  body('slug').notEmpty().withMessage('Slug is required')
+  body('language').optional().isIn(['el', 'en']).withMessage('Language must be "el" or "en"')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -88,10 +153,14 @@ router.post('/', auth, [
       return res.status(400).json({ errors: errors.array() });
     }
 
+    // Build the slug server-side so any alphabet (e.g. Greek) works,
+    // and fall back to a generated one if the title has no letters/numbers
+    req.body.slug = slugify(req.body.slug) || slugify(req.body.title) || `invitation-${Date.now()}`;
+
     // Check for unique slug
     const existingSlug = await Invitation.findOne({ slug: req.body.slug });
     if (existingSlug) {
-      // Append random string to make unique
+      // Append timestamp to make unique
       req.body.slug = `${req.body.slug}-${Date.now()}`;
     }
 
@@ -115,6 +184,13 @@ router.post('/', auth, [
 // Update invitation
 router.put('/:id', auth, async (req, res) => {
   try {
+    // Slug is set once at creation; changing it on edit could collide with another invitation
+    delete req.body.slug;
+
+    if (req.body.language && !['el', 'en'].includes(req.body.language)) {
+      return res.status(400).json({ message: 'Language must be "el" or "en"' });
+    }
+
     // Remove empty theme to avoid ObjectId cast error
     if (!req.body.theme || req.body.theme === '') {
       delete req.body.theme;

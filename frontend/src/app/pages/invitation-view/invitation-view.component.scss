@@ -45,6 +45,13 @@
   font-size: 1.1rem;
 }
 
+.guest-lang-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+}
+
 .invitation-page {
   height: 100vh;
   min-height: 100vh;

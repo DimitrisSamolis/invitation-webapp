@@ -1,24 +1,37 @@
 <div class="rsvp-dialog">
-  @if (submitted) {
+  @if (submitted && result) {
   <div class="success-content">
-    <mat-icon class="success-icon">{{ rsvpResponse === 'confirmed' ? 'celebration' : 'thumb_up' }}</mat-icon>
-    <h2>Thank You, {{ submittedName }}!</h2>
-    @if (rsvpResponse === 'confirmed') {
-    <p>We're excited to see you at the event!</p>
+    <mat-icon class="success-icon">{{ result.guest.rsvpStatus === 'confirmed' ? 'celebration' : 'thumb_up' }}</mat-icon>
+    <h2>{{ (result.updated ? 'rsvp.updatedTitle' : 'rsvp.thankYou') | t: { name: result.guest.name } }}</h2>
+    @if (result.guest.rsvpStatus === 'confirmed') {
+    <p>{{ 'rsvp.excited' | t }}</p>
+    <p class="party-summary">
+      <mat-icon>groups</mat-icon>
+      {{ party(result.guest.adults ?? 1, result.guest.children ?? 0) }}
+    </p>
     } @else {
-    <p>We're sorry you can't make it. Thank you for letting us know.</p>
+    <p>{{ 'rsvp.sorry' | t }}</p>
     }
-    <button mat-raised-button color="primary" mat-dialog-close class="close-btn">
+    <button mat-raised-button color="primary" [mat-dialog-close]="result" class="close-btn">
       <mat-icon>check</mat-icon>
-      Close
+      {{ 'common.close' | t }}
+    </button>
+  </div>
+  } @else if (closed) {
+  <div class="success-content">
+    <mat-icon class="success-icon closed-icon">event_busy</mat-icon>
+    <h2>{{ 'rsvp.closedTitle' | t }}</h2>
+    <p>{{ 'rsvp.closedText' | t: { date: (data.invitation.rsvpDeadline | ldate:'full') } }}</p>
+    <button mat-raised-button color="primary" mat-dialog-close class="close-btn">
+      {{ 'common.close' | t }}
     </button>
   </div>
   } @else {
   <div class="dialog-header">
     <mat-icon>how_to_reg</mat-icon>
     <div>
-      <h2>RSVP</h2>
-      <p>Let us know if you'll be attending</p>
+      <h2>{{ (previous ? 'rsvp.changeTitle' : 'rsvp.title') | t }}</h2>
+      <p>{{ 'rsvp.subtitle' | t }}</p>
     </div>
     <button mat-icon-button mat-dialog-close class="close-icon">
       <mat-icon>close</mat-icon>
@@ -27,34 +40,75 @@
 
   <form [formGroup]="rsvpForm" (ngSubmit)="submit()">
     <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Your Name</mat-label>
-      <input matInput formControlName="name" placeholder="Enter your full name">
+      <mat-label>{{ 'rsvp.yourName' | t }}</mat-label>
+      <input matInput formControlName="name" [placeholder]="'rsvp.namePlaceholder' | t" autocomplete="name">
       @if (rsvpForm.get('name')?.hasError('required') && rsvpForm.get('name')?.touched) {
-      <mat-error>Please enter your name</mat-error>
+      <mat-error>{{ 'rsvp.nameRequired' | t }}</mat-error>
       }
     </mat-form-field>
 
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>{{ 'rsvp.phoneOptional' | t }}</mat-label>
+      <input matInput formControlName="phone" type="tel" inputmode="tel" autocomplete="tel">
+      <mat-icon matSuffix>phone</mat-icon>
+      <mat-hint>{{ 'rsvp.phoneHint' | t }}</mat-hint>
+    </mat-form-field>
+
     <div class="response-section">
-      <label class="response-label">Will you attend?</label>
+      <label class="response-label">{{ 'rsvp.willAttend' | t }}</label>
       <mat-radio-group formControlName="rsvpStatus" class="response-options">
         <mat-radio-button value="confirmed" color="primary">
           <span class="response-option">
             <mat-icon>check_circle</mat-icon>
-            Yes, I'll be there!
+            {{ 'rsvp.yes' | t }}
           </span>
         </mat-radio-button>
         <mat-radio-button value="declined" color="primary">
           <span class="response-option">
             <mat-icon>cancel</mat-icon>
-            Sorry, I can't make it
+            {{ 'rsvp.no' | t }}
           </span>
         </mat-radio-button>
       </mat-radio-group>
     </div>
 
+    @if (attending) {
+    <div class="party-section">
+      <div class="counter-row">
+        <span class="counter-label">{{ 'rsvp.adults' | t }}</span>
+        <div class="counter">
+          <button mat-icon-button type="button" (click)="change('adults', -1)" [disabled]="adults <= 1"
+            [attr.aria-label]="'rsvp.decrease' | t">
+            <mat-icon>remove</mat-icon>
+          </button>
+          <span class="counter-value">{{ adults }}</span>
+          <button mat-icon-button type="button" (click)="change('adults', 1)" [disabled]="partyFull"
+            [attr.aria-label]="'rsvp.increase' | t">
+            <mat-icon>add</mat-icon>
+          </button>
+        </div>
+      </div>
+      <div class="counter-row">
+        <span class="counter-label">{{ 'rsvp.children' | t }}</span>
+        <div class="counter">
+          <button mat-icon-button type="button" (click)="change('children', -1)" [disabled]="children <= 0"
+            [attr.aria-label]="'rsvp.decrease' | t">
+            <mat-icon>remove</mat-icon>
+          </button>
+          <span class="counter-value">{{ children }}</span>
+          <button mat-icon-button type="button" (click)="change('children', 1)" [disabled]="partyFull"
+            [attr.aria-label]="'rsvp.increase' | t">
+            <mat-icon>add</mat-icon>
+          </button>
+        </div>
+      </div>
+      <p class="party-hint">{{ 'rsvp.partyHint' | t: { max: maxParty } }}</p>
+    </div>
+    }
+
     <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Message for the Host (Optional)</mat-label>
-      <textarea matInput formControlName="message" rows="3" placeholder="Any message or well wishes..."></textarea>
+      <mat-label>{{ 'rsvp.messageLabel' | t }}</mat-label>
+      <textarea matInput formControlName="message" rows="3" [placeholder]="'rsvp.messagePlaceholder' | t"></textarea>
     </mat-form-field>
 
     <button mat-raised-button color="primary" type="submit" [disabled]="submitting || rsvpForm.invalid"
@@ -63,7 +117,7 @@
       <mat-spinner diameter="24"></mat-spinner>
       } @else {
       <ng-container>
-        Send My Response
+        {{ (previous ? 'rsvp.update' : 'rsvp.send') | t }}
       </ng-container>
       }
     </button>

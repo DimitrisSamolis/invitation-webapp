@@ -2,22 +2,22 @@
   <mat-card>
     <mat-card-header>
       <mat-icon mat-card-avatar>celebration</mat-icon>
-      <mat-card-title>Invitation App</mat-card-title>
-      <mat-card-subtitle>Admin Panel</mat-card-subtitle>
+      <mat-card-title>{{ 'header.appName' | t }}</mat-card-title>
+      <mat-card-subtitle>{{ 'login.adminPanel' | t }}</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
       <mat-tab-group [(selectedIndex)]="selectedTab">
-        <mat-tab label="Login">
+        <mat-tab [label]="'login.login' | t">
           <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="auth-form">
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Email</mat-label>
+              <mat-label>{{ 'common.email' | t }}</mat-label>
               <input matInput formControlName="email" type="email">
               <mat-icon matSuffix>email</mat-icon>
             </mat-form-field>
 
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Password</mat-label>
+              <mat-label>{{ 'login.password' | t }}</mat-label>
               <input matInput formControlName="password" [type]="hidePassword ? 'password' : 'text'">
               <button mat-icon-button matSuffix (click)="hidePassword = !hidePassword" type="button">
                 <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
@@ -33,28 +33,28 @@
               @if (loading) {
               <mat-spinner diameter="20"></mat-spinner>
               } @else {
-              Login
+              {{ 'login.login' | t }}
               }
             </button>
           </form>
         </mat-tab>
 
-        <mat-tab label="Register">
+        <mat-tab [label]="'login.register' | t">
           <form [formGroup]="registerForm" (ngSubmit)="onRegister()" class="auth-form">
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Name</mat-label>
+              <mat-label>{{ 'common.name' | t }}</mat-label>
               <input matInput formControlName="name">
               <mat-icon matSuffix>person</mat-icon>
             </mat-form-field>
 
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Email</mat-label>
+              <mat-label>{{ 'common.email' | t }}</mat-label>
               <input matInput formControlName="email" type="email">
               <mat-icon matSuffix>email</mat-icon>
             </mat-form-field>
 
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Password</mat-label>
+              <mat-label>{{ 'login.password' | t }}</mat-label>
               <input matInput formControlName="password" [type]="hidePassword ? 'password' : 'text'">
               <button mat-icon-button matSuffix (click)="hidePassword = !hidePassword" type="button">
                 <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
@@ -70,7 +70,7 @@
               @if (loading) {
               <mat-spinner diameter="20"></mat-spinner>
               } @else {
-              Register
+              {{ 'login.register' | t }}
               }
             </button>
           </form>

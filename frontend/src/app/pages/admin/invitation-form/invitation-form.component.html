@@ -4,12 +4,12 @@
   <mat-card class="success-card">
     <mat-card-content>
       <mat-icon class="success-icon">check_circle</mat-icon>
-      <h2>Invitation Created Successfully!</h2>
-      <p>Share this link with your guests:</p>
+      <h2>{{ 'form.createdTitle' | t }}</h2>
+      <p>{{ 'form.shareLink' | t }}</p>
 
       <div class="link-box">
         <input type="text" [value]="getShareableLink()" readonly #linkInput>
-        <button mat-icon-button (click)="copyLink()" matTooltip="Copy Link">
+        <button mat-icon-button (click)="copyLink()" [matTooltip]="'form.copyLink' | t">
           <mat-icon>content_copy</mat-icon>
         </button>
       </div>
@@ -17,15 +17,15 @@
       <div class="action-buttons">
         <a mat-stroked-button [href]="getShareableLink()" target="_blank">
           <mat-icon>visibility</mat-icon>
-          Preview Invitation
+          {{ 'home.previewInvitation' | t }}
         </a>
         <button mat-stroked-button (click)="copyLink()">
           <mat-icon>share</mat-icon>
-          Copy Link
+          {{ 'form.copyLink' | t }}
         </button>
         <a mat-raised-button color="primary" routerLink="/admin/invitations">
           <mat-icon>list</mat-icon>
-          View All Invitations
+          {{ 'form.viewAll' | t }}
         </a>
       </div>
     </mat-card-content>
@@ -37,9 +37,9 @@
       <mat-card>
         <mat-card-header>
           <mat-icon mat-card-avatar>{{ isEdit ? 'edit' : 'add' }}</mat-icon>
-          <mat-card-title>{{ isEdit ? 'Edit' : 'Create' }} Invitation</mat-card-title>
+          <mat-card-title>{{ (isEdit ? 'form.editTitle' : 'form.createTitle') | t }}</mat-card-title>
           <button mat-icon-button class="preview-toggle" (click)="togglePreview()"
-            [matTooltip]="showPreview ? 'Hide Preview' : 'Show Preview'">
+            [matTooltip]="(showPreview ? 'form.hidePreview' : 'form.showPreview') | t">
             <mat-icon>{{ showPreview ? 'visibility_off' : 'visibility' }}</mat-icon>
           </button>
         </mat-card-header>
@@ -47,31 +47,44 @@
         <mat-card-content>
           <form [formGroup]="invitationForm" (ngSubmit)="onSubmit()">
             <!-- Basic Info -->
-            <h3 class="section-title">Basic Information</h3>
+            <h3 class="section-title">{{ 'form.basicInfo' | t }}</h3>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Event Title</mat-label>
-                <input matInput formControlName="title" placeholder="e.g., John & Jane's Wedding">
-                <mat-hint>This will be the main heading of your invitation</mat-hint>
+                <mat-label>{{ 'form.invitationLanguage' | t }}</mat-label>
+                <mat-select formControlName="language">
+                  @for (l of languages; track l.code) {
+                  <mat-option [value]="l.code">{{ l.label }}</mat-option>
+                  }
+                </mat-select>
+                <mat-icon matSuffix>translate</mat-icon>
+                <mat-hint>{{ 'form.invitationLanguageHint' | t }}</mat-hint>
               </mat-form-field>
             </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Event Type</mat-label>
+                <mat-label>{{ 'form.eventTitle' | t }}</mat-label>
+                <input matInput formControlName="title" [placeholder]="'form.eventTitlePlaceholder' | t">
+                <mat-hint>{{ 'form.eventTitleHint' | t }}</mat-hint>
+              </mat-form-field>
+            </div>
+
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>{{ 'form.eventType' | t }}</mat-label>
                 <mat-select formControlName="eventType" (selectionChange)="onEventTypeChange($event.value)">
-                  <mat-option value="wedding">💒 Wedding</mat-option>
-                  <mat-option value="birthday">🎂 Birthday</mat-option>
-                  <mat-option value="corporate">💼 Corporate</mat-option>
-                  <mat-option value="party">🎉 Party</mat-option>
-                  <mat-option value="other">📅 Other</mat-option>
+                  <mat-option value="wedding">💒 {{ 'eventType.wedding' | t }}</mat-option>
+                  <mat-option value="birthday">🎂 {{ 'eventType.birthday' | t }}</mat-option>
+                  <mat-option value="corporate">💼 {{ 'eventType.corporate' | t }}</mat-option>
+                  <mat-option value="party">🎉 {{ 'eventType.party' | t }}</mat-option>
+                  <mat-option value="other">📅 {{ 'eventType.other' | t }}</mat-option>
                 </mat-select>
               </mat-form-field>
             </div>
 
             <!-- Theme Selection -->
-            <h3 class="section-title">Choose a Theme</h3>
+            <h3 class="section-title">{{ 'form.chooseTheme' | t }}</h3>
             <div class="theme-grid">
               @for (theme of getThemesForEventType(); track theme.id) {
               <div class="theme-card" [class.selected]="selectedBuiltInTheme === theme.id"
@@ -94,8 +107,8 @@
                   </div>
                 </div>
                 <div class="theme-info">
-                  <span class="theme-name">{{ theme.name }}</span>
-                  <span class="theme-desc">{{ theme.description }}</span>
+                  <span class="theme-name">{{ 'builtInTheme.' + theme.id + '.name' | t }}</span>
+                  <span class="theme-desc">{{ 'builtInTheme.' + theme.id + '.desc' | t }}</span>
                 </div>
                 @if (selectedBuiltInTheme === theme.id) {
                 <mat-icon class="theme-check">check_circle</mat-icon>
@@ -105,130 +118,131 @@
             </div>
 
             <!-- Date & Time -->
-            <h3 class="section-title">Date & Time</h3>
+            <h3 class="section-title">{{ 'form.dateTime' | t }}</h3>
 
             <div class="form-row two-col">
               <mat-form-field appearance="outline">
-                <mat-label>Event Date</mat-label>
+                <mat-label>{{ 'form.eventDate' | t }}</mat-label>
                 <input matInput [matDatepicker]="picker" formControlName="eventDate">
                 <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
                 <mat-datepicker #picker></mat-datepicker>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
-                <mat-label>Event Time</mat-label>
-                <input matInput formControlName="eventTime" placeholder="e.g., 6:00 PM">
+                <mat-label>{{ 'form.eventTime' | t }}</mat-label>
+                <input matInput formControlName="eventTime" [placeholder]="'form.eventTimePlaceholder' | t">
               </mat-form-field>
             </div>
 
             <!-- Venue -->
-            <h3 class="section-title">Address Details</h3>
+            <h3 class="section-title">{{ 'form.addressDetails' | t }}</h3>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Location Name</mat-label>
-                <input matInput formControlName="venue" placeholder="e.g., Grand Ballroom, Hilton Hotel">
+                <mat-label>{{ 'form.locationName' | t }}</mat-label>
+                <input matInput formControlName="venue" [placeholder]="'form.locationPlaceholder' | t">
               </mat-form-field>
             </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Address</mat-label>
+                <mat-label>{{ 'form.address' | t }}</mat-label>
                 <textarea matInput formControlName="venueAddress" rows="2"
-                  placeholder="Full address for your guests"></textarea>
+                  [placeholder]="'form.addressPlaceholder' | t"></textarea>
               </mat-form-field>
             </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Google Maps Link (Optional)</mat-label>
+                <mat-label>{{ 'form.mapLink' | t }}</mat-label>
                 <input matInput formControlName="venueMapUrl" placeholder="https://maps.google.com/...">
                 <mat-icon matSuffix>map</mat-icon>
-                <mat-hint>Paste a Google Maps link to help guests find the venue</mat-hint>
+                <mat-hint>{{ 'form.mapLinkHint' | t }}</mat-hint>
               </mat-form-field>
             </div>
 
             <!-- Event Description -->
-            <h3 class="section-title">Event Details</h3>
+            <h3 class="section-title">{{ 'form.eventDetails' | t }}</h3>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Event Description</mat-label>
+                <mat-label>{{ 'form.description' | t }}</mat-label>
                 <textarea matInput formControlName="description" rows="4"
-                  placeholder="Tell your guests about the event, what to expect, special notes..."></textarea>
-                <mat-hint>This will appear on the invitation page</mat-hint>
+                  [placeholder]="'form.descriptionPlaceholder' | t"></textarea>
+                <mat-hint>{{ 'form.descriptionHint' | t }}</mat-hint>
               </mat-form-field>
             </div>
 
             <div class="form-row two-col">
               <mat-form-field appearance="outline">
-                <mat-label>Dress Code (Optional)</mat-label>
-                <input matInput formControlName="dressCode" placeholder="e.g., Black Tie, Casual, Smart Casual">
+                <mat-label>{{ 'form.dressCode' | t }}</mat-label>
+                <input matInput formControlName="dressCode" [placeholder]="'form.dressCodePlaceholder' | t">
               </mat-form-field>
 
               <mat-form-field appearance="outline">
-                <mat-label>Max Guests Per RSVP</mat-label>
-                <input matInput type="number" formControlName="maxGuests" placeholder="e.g., 2">
+                <mat-label>{{ 'form.maxGuests' | t }}</mat-label>
+                <input matInput type="number" formControlName="maxGuests" min="1" max="50" [placeholder]="'form.maxGuestsPlaceholder' | t">
+                <mat-hint>{{ 'form.maxGuestsHint' | t }}</mat-hint>
               </mat-form-field>
             </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Additional Information (Optional)</mat-label>
+                <mat-label>{{ 'form.additionalInfo' | t }}</mat-label>
                 <textarea matInput formControlName="additionalInfo" rows="3"
-                  placeholder="Parking info, gift registry, special instructions..."></textarea>
+                  [placeholder]="'form.additionalInfoPlaceholder' | t"></textarea>
               </mat-form-field>
             </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Spotify Playlist URL (Optional)</mat-label>
+                <mat-label>{{ 'form.spotify' | t }}</mat-label>
                 <input matInput formControlName="spotifyPlaylistUrl"
                   placeholder="https://open.spotify.com/playlist/...">
                 <mat-icon matSuffix>library_music</mat-icon>
-                <mat-hint>Share a playlist with your guests</mat-hint>
+                <mat-hint>{{ 'form.spotifyHint' | t }}</mat-hint>
               </mat-form-field>
             </div>
 
             <!-- Host Info -->
-            <h3 class="section-title">Host Information</h3>
+            <h3 class="section-title">{{ 'form.hostInfo' | t }}</h3>
 
             <div class="form-row two-col">
               <mat-form-field appearance="outline">
-                <mat-label>Host Name</mat-label>
-                <input matInput formControlName="hostName" placeholder="Who is hosting this event?">
+                <mat-label>{{ 'form.hostName' | t }}</mat-label>
+                <input matInput formControlName="hostName" [placeholder]="'form.hostNamePlaceholder' | t">
               </mat-form-field>
 
               <mat-form-field appearance="outline">
-                <mat-label>Host Phone (Optional)</mat-label>
-                <input matInput formControlName="hostContact" placeholder="Contact number">
+                <mat-label>{{ 'form.hostPhone' | t }}</mat-label>
+                <input matInput formControlName="hostContact" [placeholder]="'form.hostPhonePlaceholder' | t">
               </mat-form-field>
             </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Host Email (Optional)</mat-label>
-                <input matInput formControlName="hostEmail" type="email" placeholder="Email for questions">
+                <mat-label>{{ 'form.hostEmail' | t }}</mat-label>
+                <input matInput formControlName="hostEmail" type="email" [placeholder]="'form.hostEmailPlaceholder' | t">
               </mat-form-field>
             </div>
 
             <!-- Respond Settings -->
-            <h3 class="section-title">Respond Settings</h3>
+            <h3 class="section-title">{{ 'form.respondSettings' | t }}</h3>
 
             <div class="form-row two-col">
               <mat-form-field appearance="outline">
-                <mat-label>Respond Deadline</mat-label>
+                <mat-label>{{ 'form.respondDeadline' | t }}</mat-label>
                 <input matInput [matDatepicker]="rsvpPicker" formControlName="rsvpDeadline">
                 <mat-datepicker-toggle matSuffix [for]="rsvpPicker"></mat-datepicker-toggle>
                 <mat-datepicker #rsvpPicker></mat-datepicker>
-                <mat-hint>Guests won't be able to respond after this date</mat-hint>
+                <mat-hint>{{ 'form.respondDeadlineHint' | t }}</mat-hint>
               </mat-form-field>
 
               <div class="toggle-field">
                 <mat-slide-toggle formControlName="isActive" color="primary">
-                  Active (visible to guests)
+                  {{ 'form.active' | t }}
                 </mat-slide-toggle>
-                <p class="toggle-hint">Turn off to hide the invitation temporarily</p>
+                <p class="toggle-hint">{{ 'form.activeHint' | t }}</p>
               </div>
             </div>
 
@@ -237,88 +251,95 @@
               <mat-expansion-panel-header>
                 <mat-panel-title>
                   <mat-icon>palette</mat-icon>
-                  Customize (Optional)
+                  {{ 'form.customize' | t }}
                 </mat-panel-title>
               </mat-expansion-panel-header>
 
               <div formGroupName="customStyles" class="custom-styles-content">
-                <h4 class="customize-subsection">Background Colors</h4>
+                <h4 class="customize-subsection">{{ 'form.backgroundColors' | t }}</h4>
                 <div class="form-row two-col">
                   <mat-form-field appearance="outline">
-                    <mat-label>Primary Color</mat-label>
+                    <mat-label>{{ 'themes.primaryColor' | t }}</mat-label>
                     <input matInput formControlName="primaryColor" type="color">
-                    <mat-hint>Main color for headers</mat-hint>
+                    <mat-hint>{{ 'form.primaryColorHint' | t }}</mat-hint>
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
-                    <mat-label>Accent Color</mat-label>
+                    <mat-label>{{ 'themes.accentColor' | t }}</mat-label>
                     <input matInput formControlName="accentColor" type="color">
-                    <mat-hint>Secondary color for gradients</mat-hint>
+                    <mat-hint>{{ 'form.accentColorHint' | t }}</mat-hint>
                   </mat-form-field>
                 </div>
 
-                <h4 class="customize-subsection">Title Text Styling</h4>
+                <h4 class="customize-subsection">{{ 'form.titleStyling' | t }}</h4>
                 <div class="form-row two-col">
                   <mat-form-field appearance="outline">
-                    <mat-label>Title Font</mat-label>
+                    <mat-label>{{ 'form.titleFont' | t }}</mat-label>
                     <mat-select formControlName="titleFont">
-                      <mat-option value="Pacifico"> Pacifico (Playful)</mat-option>
-                      <mat-option value="Dancing Script"> Dancing Script (Elegant)</mat-option>
-                      <mat-option value="Satisfy"> Satisfy (Casual)</mat-option>
-                      <mat-option value="Great Vibes"> Great Vibes (Script)</mat-option>
-                      <mat-option value="Yellowtail"> Yellowtail (Fun)</mat-option>
-                      <mat-option value="Cookie"> Cookie (Cute)</mat-option>
-                      <mat-option value="Lobster"> Lobster (Bold)</mat-option>
-                      <mat-option value="Roboto"> Roboto (Modern)</mat-option>
+                      <mat-option value="Pacifico"> Pacifico ({{ 'font.playful' | t }})</mat-option>
+                      <mat-option value="Dancing Script"> Dancing Script ({{ 'font.elegant' | t }})</mat-option>
+                      <mat-option value="Satisfy"> Satisfy ({{ 'font.casual' | t }})</mat-option>
+                      <mat-option value="Great Vibes"> Great Vibes ({{ 'font.script' | t }})</mat-option>
+                      <mat-option value="Yellowtail"> Yellowtail ({{ 'font.fun' | t }})</mat-option>
+                      <mat-option value="Cookie"> Cookie ({{ 'font.cute' | t }})</mat-option>
+                      <mat-option value="Lobster"> Lobster ({{ 'font.bold' | t }})</mat-option>
+                      <mat-option value="Roboto"> Roboto ({{ 'font.modern' | t }}) 🇬🇷</mat-option>
+                      <mat-option value="Comfortaa"> Comfortaa ({{ 'font.rounded' | t }}) 🇬🇷</mat-option>
+                      <mat-option value="EB Garamond"> EB Garamond ({{ 'font.classic' | t }}) 🇬🇷</mat-option>
+                      <mat-option value="GFS Didot"> GFS Didot ({{ 'font.formal' | t }}) 🇬🇷</mat-option>
                     </mat-select>
+                    <mat-hint>{{ 'form.greekFontHint' | t }}</mat-hint>
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
-                    <mat-label>Title Size (rem)</mat-label>
+                    <mat-label>{{ 'form.titleSize' | t }}</mat-label>
                     <input matInput formControlName="titleSize" type="number" step="0.1" min="1" max="5">
-                    <mat-hint>Default: 2.5rem</mat-hint>
+                    <mat-hint>{{ 'form.default' | t: { value: '2.5rem' } }}</mat-hint>
                   </mat-form-field>
                 </div>
 
                 <div class="form-row">
                   <mat-form-field appearance="outline" class="full-width">
-                    <mat-label>Title Color</mat-label>
+                    <mat-label>{{ 'form.titleColor' | t }}</mat-label>
                     <input matInput formControlName="titleColor" type="color">
-                    <mat-hint>Color for the main event title</mat-hint>
+                    <mat-hint>{{ 'form.titleColorHint' | t }}</mat-hint>
                   </mat-form-field>
                 </div>
 
-                <h4 class="customize-subsection">Subtitle Text Styling</h4>
+                <h4 class="customize-subsection">{{ 'form.subtitleStyling' | t }}</h4>
                 <div class="form-row two-col">
                   <mat-form-field appearance="outline">
-                    <mat-label>Subtitle Font</mat-label>
+                    <mat-label>{{ 'form.subtitleFont' | t }}</mat-label>
                     <mat-select formControlName="subtitleFont">
-                      <mat-option value="Roboto"> Roboto (Modern)</mat-option>
-                      <mat-option value="Pacifico"> Pacifico (Playful)</mat-option>
-                      <mat-option value="Dancing Script"> Dancing Script (Elegant)</mat-option>
-                      <mat-option value="Satisfy"> Satisfy (Casual)</mat-option>
-                      <mat-option value="Great Vibes"> Great Vibes (Script)</mat-option>
+                      <mat-option value="Roboto"> Roboto ({{ 'font.modern' | t }}) 🇬🇷</mat-option>
+                      <mat-option value="Comfortaa"> Comfortaa ({{ 'font.rounded' | t }}) 🇬🇷</mat-option>
+                      <mat-option value="EB Garamond"> EB Garamond ({{ 'font.classic' | t }}) 🇬🇷</mat-option>
+                      <mat-option value="GFS Didot"> GFS Didot ({{ 'font.formal' | t }}) 🇬🇷</mat-option>
+                      <mat-option value="Pacifico"> Pacifico ({{ 'font.playful' | t }})</mat-option>
+                      <mat-option value="Dancing Script"> Dancing Script ({{ 'font.elegant' | t }})</mat-option>
+                      <mat-option value="Satisfy"> Satisfy ({{ 'font.casual' | t }})</mat-option>
+                      <mat-option value="Great Vibes"> Great Vibes ({{ 'font.script' | t }})</mat-option>
                     </mat-select>
                   </mat-form-field>
 
                   <mat-form-field appearance="outline">
-                    <mat-label>Subtitle Size (rem)</mat-label>
+                    <mat-label>{{ 'form.subtitleSize' | t }}</mat-label>
                     <input matInput formControlName="subtitleSize" type="number" step="0.1" min="0.5" max="3">
-                    <mat-hint>Default: 1.1rem</mat-hint>
+                    <mat-hint>{{ 'form.default' | t: { value: '1.1rem' } }}</mat-hint>
                   </mat-form-field>
                 </div>
 
                 <div class="form-row">
                   <mat-form-field appearance="outline" class="full-width">
-                    <mat-label>Subtitle Color</mat-label>
+                    <mat-label>{{ 'form.subtitleColor' | t }}</mat-label>
                     <input matInput formControlName="subtitleColor" type="color">
-                    <mat-hint>Color for the hosted by subtitle</mat-hint>
+                    <mat-hint>{{ 'form.subtitleColorHint' | t }}</mat-hint>
                   </mat-form-field>
                 </div>
 
                 <div class="form-row">
                   <div class="background-image-section">
-                    <label class="section-label">Background Image (Optional)</label>
+                    <label class="section-label">{{ 'form.backgroundImage' | t }}</label>
 
                     <div class="image-source-tabs">
                       <button type="button" mat-stroked-button [class.active]="imageSourceMode === 'url'"
@@ -329,13 +350,13 @@
                       <button type="button" mat-stroked-button [class.active]="imageSourceMode === 'upload'"
                         (click)="setImageSourceMode('upload')">
                         <mat-icon>upload_file</mat-icon>
-                        Upload
+                        {{ 'form.upload' | t }}
                       </button>
                     </div>
 
                     @if (imageSourceMode === 'url') {
                     <mat-form-field appearance="outline" class="full-width">
-                      <mat-label>Image URL</mat-label>
+                      <mat-label>{{ 'form.imageUrl' | t }}</mat-label>
                       <input matInput formControlName="backgroundImage" placeholder="https://example.com/image.jpg">
                       <mat-icon matSuffix>image</mat-icon>
                     </mat-form-field>
@@ -344,18 +365,23 @@
                       (dragleave)="onDragLeave($event)" (drop)="onDrop($event)" [class.drag-over]="isDragging">
                       <input type="file" #fileInput accept="image/*" (change)="onFileSelected($event)"
                         style="display: none">
+                      @if (processingImage) {
+                      <mat-spinner diameter="32"></mat-spinner>
+                      <p>{{ 'form.imageProcessing' | t }}</p>
+                      } @else {
                       <mat-icon>cloud_upload</mat-icon>
-                      <p>Drag & drop an image here or click to browse</p>
-                      <span class="hint">Supports JPG, PNG, GIF (max 5MB)</span>
+                      <p>{{ 'form.dropImage' | t }}</p>
+                      <span class="hint">{{ 'form.imageFormats' | t }}</span>
+                      }
                     </div>
                     }
 
                     @if (imagePreview || invitationForm.get('customStyles.backgroundImage')?.value) {
                     <div class="image-preview">
                       <img [src]="imagePreview || invitationForm.get('customStyles.backgroundImage')?.value"
-                        alt="Background preview">
+                        [alt]="'form.backgroundPreview' | t">
                       <button type="button" mat-icon-button class="remove-image" (click)="removeBackgroundImage()"
-                        matTooltip="Remove image">
+                        [matTooltip]="'form.removeImage' | t">
                         <mat-icon>close</mat-icon>
                       </button>
                     </div>
@@ -366,16 +392,16 @@
             </mat-expansion-panel>
 
             <div class="button-row">
-              <a mat-button routerLink="/admin/invitations">Cancel</a>
+              <a mat-button routerLink="/admin/invitations">{{ 'common.cancel' | t }}</a>
               <button mat-stroked-button type="button" (click)="togglePreview()" class="preview-btn-mobile">
                 <mat-icon>visibility</mat-icon>
-                {{ showPreview ? 'Hide' : 'Show' }} Preview
+                {{ (showPreview ? 'form.hidePreview' : 'form.showPreview') | t }}
               </button>
               <button mat-raised-button color="primary" type="submit" [disabled]="saving || invitationForm.invalid">
                 @if (saving) {
                 <mat-spinner diameter="20"></mat-spinner>
                 } @else {
-                {{ isEdit ? 'Update' : 'Create' }} Invitation
+                {{ (isEdit ? 'form.updateInvitation' : 'form.createInvitation') | t }}
                 }
               </button>
             </div>
@@ -384,29 +410,29 @@
       </mat-card>
     </div>
 
-    <!-- Preview Section -->
+    <!-- Preview Section (rendered in the invitation's language, as guests will see it) -->
     @if (showPreview) {
     <div class="preview-section">
       <div class="preview-header">
         <mat-icon>visibility</mat-icon>
-        <span>Live Preview</span>
+        <span>{{ 'form.livePreview' | t }} ({{ previewLang.toUpperCase() }})</span>
         <div class="device-selector">
           <button mat-icon-button [class.active]="previewDevice === 'desktop'" (click)="setPreviewDevice('desktop')"
-            matTooltip="Desktop / Laptop">
+            [matTooltip]="'form.desktop' | t">
             <mat-icon>laptop</mat-icon>
           </button>
           <button mat-icon-button [class.active]="previewDevice === 'phone'" (click)="setPreviewDevice('phone')"
-            matTooltip="Mobile">
+            [matTooltip]="'form.mobile' | t">
             <mat-icon>smartphone</mat-icon>
           </button>
         </div>
-        <button mat-icon-button (click)="togglePreview()" matTooltip="Close Preview">
+        <button mat-icon-button (click)="togglePreview()" [matTooltip]="'form.closePreview' | t">
           <mat-icon>close</mat-icon>
         </button>
       </div>
       <div class="preview-container" [class]="'preview-container device-' + previewDevice">
         <div class="device-frame" [class]="'device-frame-' + previewDevice">
-          <div class="device-screen">
+          <div class="device-screen" [attr.lang]="previewLang">
             <div class="invitation-preview" [class]="'invitation-preview ' + getSelectedTheme()?.animation"
               [style.--primary-color]="getPreviewPrimaryColor()" [style.--accent-color]="getPreviewAccentColor()"
               [style.background-image]="getPreviewBackgroundImage()">
@@ -425,9 +451,9 @@
                   '--subtitle-size': getPreviewSubtitleSize() + 'rem',
                   '--subtitle-color': getPreviewSubtitleColor()
                 }">
-                <h1>{{ invitationForm.get('title')?.value || ' Your Amazing Event! ' }}</h1>
-                <p class="preview-hosted-by"> Hosted by
-                  {{ invitationForm.get('hostName')?.value || 'Your Name' }}
+                <h1>{{ invitationForm.get('title')?.value || ('preview.titlePlaceholder' | t: null : previewLang) }}</h1>
+                <p class="preview-hosted-by">
+                  {{ 'guest.hostedBy' | t: { name: invitationForm.get('hostName')?.value || ('preview.yourName' | t: null : previewLang) } : previewLang }}
                 </p>
               </div>
 
@@ -441,7 +467,7 @@
                       <div class="preview-letter-content">
                         <mat-icon
                           class="preview-letter-icon">{{ getEventIcon(invitationForm.get('eventType')?.value) }}</mat-icon>
-                        <span class="preview-letter-text">You're Invited!</span>
+                        <span class="preview-letter-text">{{ 'guest.invited' | t: null : previewLang }}</span>
                       </div>
                     </div>
                   </div>
@@ -449,7 +475,7 @@
                 </div>
                 <p class="preview-tap-hint">
                   <mat-icon>touch_app</mat-icon>
-                  Tap to open
+                  {{ 'guest.tapToOpen' | t: null : previewLang }}
                 </p>
               </div>
               } @else {
@@ -462,28 +488,28 @@
                 <div class="preview-details-header">
                   <div class="preview-event-badge">
                     <mat-icon>{{ getEventIcon(invitationForm.get('eventType')?.value) }}</mat-icon>
-                    <span>{{ invitationForm.get('eventType')?.value || 'Event' }}</span>
+                    <span>{{ 'eventType.' + (invitationForm.get('eventType')?.value || 'other') | t: null : previewLang }}</span>
                   </div>
-                  <h2>{{ invitationForm.get('title')?.value || 'Your Event Title' }}</h2>
-                  <p>Hosted by {{ invitationForm.get('hostName')?.value || 'Host Name' }}</p>
+                  <h2>{{ invitationForm.get('title')?.value || ('preview.eventTitle' | t: null : previewLang) }}</h2>
+                  <p>{{ 'guest.hostedBy' | t: { name: invitationForm.get('hostName')?.value || ('preview.hostName' | t: null : previewLang) } : previewLang }}</p>
                 </div>
 
                 <div class="preview-details-content">
                   <div class="preview-details-row">
                     <mat-icon>event</mat-icon>
                     <div>
-                      <span class="preview-details-label">Date</span>
+                      <span class="preview-details-label">{{ 'guest.date' | t: null : previewLang }}</span>
                       <span
-                        class="preview-details-value">{{ invitationForm.get('eventDate')?.value | date:'EEEE, MMMM d, yyyy' }}</span>
+                        class="preview-details-value">{{ invitationForm.get('eventDate')?.value | ldate: 'long' : previewLang }}</span>
                     </div>
                   </div>
 
                   <div class="preview-details-row">
                     <mat-icon>schedule</mat-icon>
                     <div>
-                      <span class="preview-details-label">Time</span>
+                      <span class="preview-details-label">{{ 'guest.time' | t: null : previewLang }}</span>
                       <span
-                        class="preview-details-value">{{ invitationForm.get('eventTime')?.value || 'Time TBD' }}</span>
+                        class="preview-details-value">{{ invitationForm.get('eventTime')?.value || ('preview.timeTbd' | t: null : previewLang) }}</span>
                     </div>
                   </div>
 
@@ -492,15 +518,15 @@
                   <div class="preview-details-row">
                     <mat-icon>location_on</mat-icon>
                     <div>
-                      <span class="preview-details-label">Where</span>
-                      <span class="preview-details-value">{{ invitationForm.get('venue')?.value || 'Venue TBD' }}</span>
+                      <span class="preview-details-label">{{ 'guest.where' | t: null : previewLang }}</span>
+                      <span class="preview-details-value">{{ invitationForm.get('venue')?.value || ('preview.venueTbd' | t: null : previewLang) }}</span>
                       @if (invitationForm.get('venueAddress')?.value) {
                       <span class="preview-details-address">{{ invitationForm.get('venueAddress')?.value }}</span>
                       }
                       @if (invitationForm.get('venueMapUrl')?.value) {
                       <a class="preview-map-link">
                         <mat-icon>map</mat-icon>
-                        View on Map
+                        {{ 'guest.viewOnMap' | t: null : previewLang }}
                       </a>
                       }
                     </div>
@@ -511,7 +537,7 @@
                   <div class="preview-details-row">
                     <mat-icon>checkroom</mat-icon>
                     <div>
-                      <span class="preview-details-label">Dress Code</span>
+                      <span class="preview-details-label">{{ 'guest.dressCode' | t: null : previewLang }}</span>
                       <span class="preview-details-value">{{ invitationForm.get('dressCode')?.value }}</span>
                     </div>
                   </div>
@@ -520,7 +546,7 @@
                   @if (invitationForm.get('description')?.value) {
                   <mat-divider></mat-divider>
                   <div class="preview-details-section">
-                    <h4>About This Event</h4>
+                    <h4>{{ 'guest.about' | t: null : previewLang }}</h4>
                     <p>{{ invitationForm.get('description')?.value }}</p>
                   </div>
                   }
@@ -528,7 +554,7 @@
                   @if (invitationForm.get('additionalInfo')?.value) {
                   <mat-divider></mat-divider>
                   <div class="preview-details-section">
-                    <h4>Additional Information</h4>
+                    <h4>{{ 'guest.additionalInfo' | t: null : previewLang }}</h4>
                     <p>{{ invitationForm.get('additionalInfo')?.value }}</p>
                   </div>
                   }
@@ -536,11 +562,11 @@
                   @if (invitationForm.get('spotifyPlaylistUrl')?.value) {
                   <mat-divider></mat-divider>
                   <div class="preview-details-spotify">
-                    <h4><mat-icon>library_music</mat-icon> Event Playlist</h4>
-                    <p>Check out our playlist for this event!</p>
+                    <h4><mat-icon>library_music</mat-icon> {{ 'guest.playlist' | t: null : previewLang }}</h4>
+                    <p>{{ 'guest.playlistText' | t: null : previewLang }}</p>
                     <a class="preview-spotify-link">
                       <mat-icon>play_circle</mat-icon>
-                      Open in Spotify
+                      {{ 'guest.openSpotify' | t: null : previewLang }}
                     </a>
                   </div>
                   }
@@ -550,9 +576,9 @@
                   <div class="preview-details-row deadline">
                     <mat-icon>timer</mat-icon>
                     <div>
-                      <span class="preview-details-label">Please Respond by</span>
+                      <span class="preview-details-label">{{ 'guest.respondBy' | t: null : previewLang }}</span>
                       <span
-                        class="preview-details-value">{{ invitationForm.get('rsvpDeadline')?.value | date:'MMMM d, yyyy' }}</span>
+                        class="preview-details-value">{{ invitationForm.get('rsvpDeadline')?.value | ldate: 'full' : previewLang }}</span>
                     </div>
                   </div>
                   }
@@ -561,9 +587,9 @@
                 <div class="preview-details-actions">
                   <button mat-raised-button class="preview-rsvp-btn">
                     <mat-icon>how_to_reg</mat-icon>
-                    Respond Now
+                    {{ 'guest.respondNow' | t: null : previewLang }}
                   </button>
-                  <p class="preview-details-note">This is how guests will see the details</p>
+                  <p class="preview-details-note">{{ 'preview.note' | t }}</p>
                 </div>
               </div>
               }

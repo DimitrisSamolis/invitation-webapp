@@ -5,6 +5,8 @@
   command = "npm run build"
   # Directory with the production files
   publish = "dist/invitation-webapp/browser"
+  # Edge functions (link previews for shared invitations)
+  edge_functions = "netlify/edge-functions"
 
 # Redirects for Angular SPA routing
 [[redirects]]
