@@ -7,6 +7,10 @@
   publish = "dist/invitation-webapp/browser"
   # Edge functions (link previews for shared invitations)
   edge_functions = "netlify/edge-functions"
+  # Save credits: skip the deploy when nothing in frontend/ changed since the last deploy
+  # (e.g. backend-only pushes, which deploy on Render). Runs from the base directory.
+  # Exit 0 = skip, exit 1 = build. Any git error (no cached commit yet) falls back to building.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . || exit 1"
 
 # Redirects for Angular SPA routing
 [[redirects]]
