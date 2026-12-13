@@ -38,7 +38,7 @@
     </button>
   </div>
 
-  <form [formGroup]="rsvpForm" (ngSubmit)="submit()">
+  <form [formGroup]="rsvpForm" (ngSubmit)="submit()" class="rsvp-form">
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>{{ 'rsvp.yourName' | t }}</mat-label>
       <input matInput formControlName="name" [placeholder]="'rsvp.namePlaceholder' | t" autocomplete="name">
@@ -51,25 +51,22 @@
       <mat-label>{{ 'rsvp.phoneOptional' | t }}</mat-label>
       <input matInput formControlName="phone" type="tel" inputmode="tel" autocomplete="tel">
       <mat-icon matSuffix>phone</mat-icon>
-      <mat-hint>{{ 'rsvp.phoneHint' | t }}</mat-hint>
     </mat-form-field>
 
     <div class="response-section">
-      <label class="response-label">{{ 'rsvp.willAttend' | t }}</label>
-      <mat-radio-group formControlName="rsvpStatus" class="response-options">
-        <mat-radio-button value="confirmed" color="primary">
-          <span class="response-option">
-            <mat-icon>check_circle</mat-icon>
-            {{ 'rsvp.yes' | t }}
-          </span>
-        </mat-radio-button>
-        <mat-radio-button value="declined" color="primary">
-          <span class="response-option">
-            <mat-icon>cancel</mat-icon>
-            {{ 'rsvp.no' | t }}
-          </span>
-        </mat-radio-button>
-      </mat-radio-group>
+      <!-- Two side-by-side choices: shorter than a stacked list on small screens -->
+      <div class="choice-row" role="radiogroup" [attr.aria-label]="'rsvp.willAttend' | t">
+        <button type="button" class="choice" role="radio" [class.selected]="attending"
+          [attr.aria-checked]="attending" (click)="setStatus('confirmed')">
+          <mat-icon>check_circle</mat-icon>
+          <span>{{ 'rsvp.yesShort' | t }}</span>
+        </button>
+        <button type="button" class="choice" role="radio" [class.selected]="!attending"
+          [attr.aria-checked]="!attending" (click)="setStatus('declined')">
+          <mat-icon>cancel</mat-icon>
+          <span>{{ 'rsvp.noShort' | t }}</span>
+        </button>
+      </div>
     </div>
 
     @if (attending) {
@@ -108,19 +105,22 @@
 
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>{{ 'rsvp.messageLabel' | t }}</mat-label>
-      <textarea matInput formControlName="message" rows="3" [placeholder]="'rsvp.messagePlaceholder' | t"></textarea>
+      <textarea matInput formControlName="message" rows="2" [placeholder]="'rsvp.messagePlaceholder' | t"></textarea>
     </mat-form-field>
 
-    <button mat-raised-button color="primary" type="submit" [disabled]="submitting || rsvpForm.invalid"
-      class="submit-btn">
-      @if (submitting) {
-      <mat-spinner diameter="24"></mat-spinner>
-      } @else {
-      <ng-container>
-        {{ (previous ? 'rsvp.update' : 'rsvp.send') | t }}
-      </ng-container>
-      }
-    </button>
+    <!-- Stays visible at the bottom of the popup while the form scrolls -->
+    <div class="form-footer">
+      <button mat-raised-button color="primary" type="submit" [disabled]="submitting || rsvpForm.invalid"
+        class="submit-btn">
+        @if (submitting) {
+        <mat-spinner diameter="24"></mat-spinner>
+        } @else {
+        <ng-container>
+          {{ (previous ? 'rsvp.update' : 'rsvp.send') | t }}
+        </ng-container>
+        }
+      </button>
+    </div>
   </form>
   }
 </div>

@@ -23,31 +23,31 @@
     </mat-card-content>
   </mat-card>
   } @else {
-  <mat-card>
-    <table mat-table [dataSource]="invitations" class="full-width">
+  <mat-card class="table-cards-wrap">
+    <table mat-table [dataSource]="invitations" class="full-width table-cards">
       <ng-container matColumnDef="title">
         <th mat-header-cell *matHeaderCellDef>{{ 'invitations.colTitle' | t }}</th>
-        <td mat-cell *matCellDef="let inv">{{ inv.title }}</td>
+        <td mat-cell *matCellDef="let inv" class="cell-primary" [attr.data-label]="'invitations.colTitle' | t">{{ inv.title }}</td>
       </ng-container>
 
       <ng-container matColumnDef="eventType">
         <th mat-header-cell *matHeaderCellDef>{{ 'invitations.colType' | t }}</th>
-        <td mat-cell *matCellDef="let inv">{{ 'eventType.' + inv.eventType | t }}</td>
+        <td mat-cell *matCellDef="let inv" [attr.data-label]="'invitations.colType' | t">{{ 'eventType.' + inv.eventType | t }}</td>
       </ng-container>
 
       <ng-container matColumnDef="eventDate">
         <th mat-header-cell *matHeaderCellDef>{{ 'common.date' | t }}</th>
-        <td mat-cell *matCellDef="let inv">{{ inv.eventDate | ldate:'medium' }}</td>
+        <td mat-cell *matCellDef="let inv" [attr.data-label]="'common.date' | t">{{ inv.eventDate | ldate:'medium' }}</td>
       </ng-container>
 
       <ng-container matColumnDef="venue">
         <th mat-header-cell *matHeaderCellDef>{{ 'invitations.colAddress' | t }}</th>
-        <td mat-cell *matCellDef="let inv">{{ inv.venue }}</td>
+        <td mat-cell *matCellDef="let inv" [attr.data-label]="'invitations.colAddress' | t">{{ inv.venue }}</td>
       </ng-container>
 
       <ng-container matColumnDef="isActive">
         <th mat-header-cell *matHeaderCellDef>{{ 'invitations.colActive' | t }}</th>
-        <td mat-cell *matCellDef="let inv">
+        <td mat-cell *matCellDef="let inv" [attr.data-label]="'invitations.colActive' | t">
           <mat-slide-toggle [checked]="inv.isActive" (change)="toggleActive(inv)" color="primary">
           </mat-slide-toggle>
         </td>
@@ -55,7 +55,7 @@
 
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
-        <td mat-cell *matCellDef="let inv">
+        <td mat-cell *matCellDef="let inv" class="cell-actions">
           <button mat-icon-button (click)="copyLink(inv)" [matTooltip]="'invitations.copyLink' | t" color="primary">
             <mat-icon>share</mat-icon>
           </button>

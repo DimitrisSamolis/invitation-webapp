@@ -47,15 +47,19 @@
 
 .guest-lang-toggle {
   position: absolute;
-  top: 16px;
+  top: max(16px, env(safe-area-inset-top));
   right: 16px;
   z-index: 5;
 }
 
 .invitation-page {
+  // svh = visible height on phones (excludes the browser's address bar); vh is the fallback
   height: 100vh;
+  height: 100svh;
   min-height: 100vh;
+  min-height: 100svh;
   max-height: 100vh;
+  max-height: 100svh;
   overflow: hidden;
   background: linear-gradient(
     135deg,
@@ -109,7 +113,8 @@
   margin-bottom: 40px;
 
   h1 {
-    font-family: var(--title-font, 'Pacifico'), cursive;
+    // Greek letters fall back to a Greek-capable font instead of the system cursive
+    font-family: var(--title-font, 'Pacifico'), 'GFS Didot', 'EB Garamond', serif;
     font-size: var(--title-size, 2.5rem);
     color: var(--title-color, white);
     margin: 0 0 8px;

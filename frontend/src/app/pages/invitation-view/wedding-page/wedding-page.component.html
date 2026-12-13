@@ -1,0 +1,296 @@
+<div class="wedding" [class.preview]="preview" [attr.lang]="lang"
+  [style.--primary]="primary" [style.--accent]="accent" [style.--title-font]="titleFont">
+
+  <!-- Hero -->
+  <header class="hero" [style.background-image]="heroImage" [class.has-image]="!!heroImage">
+    <div class="hero-shade"></div>
+    @if (animation !== 'none') {
+    <app-animation-canvas class="hero-animation" [animation]="animation" [primaryColor]="primary"
+      [accentColor]="accent"></app-animation-canvas>
+    }
+    @if (!preview) {
+    <app-language-toggle class="hero-lang" [persist]="false" [light]="true"></app-language-toggle>
+    }
+
+    <div class="hero-content">
+      <p class="kicker">{{ t('wedding.saveTheDate') }}</p>
+      <!-- Couple on one line ("Σταυρούλα & Δημήτρης"); for a baptism alone, the child's name -->
+      <h1 class="names">{{ coupleLine() }}</h1>
+      <div class="hero-rule"><span></span><mat-icon>{{ ruleIcon }}</mat-icon><span></span></div>
+      <!-- Wedding + baptism: the child's name under the divider -->
+      @if (isChildEvent && !isBaptismOnly && child) {
+      <p class="hero-child">{{ child }}</p>
+      }
+      @if (invitation.title) {
+      <p class="hero-message">{{ invitation.title }}</p>
+      }
+      <p class="hero-date">{{ heroWhen() }}</p>
+
+      @if (!closed) {
+      <button type="button" class="hero-rsvp" #heroRsvp (click)="onRsvp()">
+        {{ t(previous ? 'rsvp.changeAnswer' : 'wedding.rsvpCta') }}
+      </button>
+      }
+
+      <!-- Quick links to the sections, like tabs -->
+      <nav class="hero-nav" [attr.aria-label]="t('wedding.scroll')">
+        <button type="button" class="chip" (click)="scrollToSection('program')">{{ t('wedding.chipCeremony') }}</button>
+        @if (hasReception) {
+        <button type="button" class="chip" (click)="scrollToSection('reception')">{{ t('wedding.reception') }}</button>
+        }
+        @if (hasGifts) {
+        <button type="button" class="chip" (click)="scrollToSection('gifts')">{{ t('wedding.giftsTitle') }}</button>
+        }
+      </nav>
+    </div>
+
+    <button type="button" class="scroll-cue" (click)="scrollToContent()" [attr.aria-label]="t('wedding.scroll')">
+      <mat-icon>keyboard_arrow_down</mat-icon>
+    </button>
+  </header>
+
+  <main class="content" #content>
+    <!-- Countdown -->
+    @if (countdown(); as c) {
+    <section class="section countdown-section">
+      <p class="eyebrow">{{ t('wedding.countdownTitle') }}</p>
+      <div class="countdown">
+        <div class="unit"><span class="num">{{ c.days }}</span><span class="lbl">{{ t('wedding.days') }}</span></div>
+        <div class="unit"><span class="num">{{ c.hours }}</span><span class="lbl">{{ t('wedding.hours') }}</span></div>
+        <div class="unit"><span class="num">{{ c.minutes }}</span><span class="lbl">{{ t('wedding.minutes') }}</span></div>
+        <div class="unit"><span class="num">{{ c.seconds }}</span><span class="lbl">{{ t('wedding.seconds') }}</span></div>
+      </div>
+    </section>
+    }
+
+    <!-- Message (the title is already on the first screen) -->
+    @if (invitation.description) {
+    <section class="section message-section">
+      <p class="message">{{ invitation.description }}</p>
+    </section>
+    }
+
+    <!-- Families, koumbaroi & godparents -->
+    @if (hasFamilies) {
+    <section class="section families-section">
+      <p class="eyebrow">{{ t(isBaptismOnly ? 'baptism.familiesTitle' : 'wedding.familiesTitle') }}</p>
+      <div class="families">
+        @if (isBaptismOnly && parentsOrCouple()) {
+        <div class="family">
+          <span class="family-label">{{ t('baptism.parentsShort') }}</span>
+          <span class="family-names">{{ parentsOrCouple() }}</span>
+        </div>
+        }
+        @if (!isBaptismOnly && w.brideParents) {
+        <div class="family">
+          <span class="family-label">{{ t('wedding.brideParentsShort') }}</span>
+          <span class="family-names">{{ w.brideParents }}</span>
+        </div>
+        }
+        @if (!isBaptismOnly && w.groomParents) {
+        <div class="family">
+          <span class="family-label">{{ t('wedding.groomParentsShort') }}</span>
+          <span class="family-names">{{ w.groomParents }}</span>
+        </div>
+        }
+      </div>
+      @if (isCoupleEvent && w.koumbaroi) {
+      <div class="family koumbaroi">
+        <span class="family-label">{{ t('wedding.koumbaroiShort') }}</span>
+        <span class="family-names">{{ w.koumbaroi }}</span>
+      </div>
+      }
+      @if (isChildEvent && !isBaptismOnly && child) {
+      <!-- Wedding + baptism: the child's name (for a baptism alone it is the main name at the top) -->
+      <div class="family koumbaroi">
+        <span class="family-label">{{ t('baptism.childShort') }}</span>
+        <span class="family-names child-name">{{ child }}</span>
+      </div>
+      }
+      @if (isChildEvent && w.godparents) {
+      <div class="family koumbaroi">
+        <span class="family-label">{{ t('baptism.godparentsShort') }}</span>
+        <span class="family-names">{{ w.godparents }}</span>
+      </div>
+      }
+    </section>
+    }
+
+    <!-- Program: ceremony & reception -->
+    <section class="section program-section" id="program">
+      <p class="eyebrow">{{ t('wedding.programTitle') }}</p>
+
+      <article class="event-card">
+        <div class="event-icon"><mat-icon>church</mat-icon></div>
+        <div class="event-body">
+          <h3>{{ t(ceremonyKey) }}</h3>
+          @if (invitation.eventTime) { <p class="event-time">{{ invitation.eventTime }}</p> }
+          <p class="event-venue">{{ invitation.venue }}</p>
+          @if (invitation.venueAddress) { <p class="event-address">{{ invitation.venueAddress }}</p> }
+          @if (ceremonyDirections) {
+          <a mat-stroked-button class="action-btn" [attr.href]="preview ? null : ceremonyDirections" target="_blank" rel="noopener">
+            <mat-icon>directions</mat-icon>
+            {{ t('wedding.directions') }}
+          </a>
+          }
+        </div>
+      </article>
+
+      @if (hasReception) {
+      <article class="event-card" id="reception">
+        <div class="event-icon"><mat-icon>celebration</mat-icon></div>
+        <div class="event-body">
+          <h3>{{ t('wedding.reception') }}</h3>
+          @if (w.reception?.time) { <p class="event-time">{{ w.reception?.time }}</p> }
+          @if (w.reception?.venue) { <p class="event-venue">{{ w.reception?.venue }}</p> }
+          @if (w.reception?.address) { <p class="event-address">{{ w.reception?.address }}</p> }
+          @if (receptionDirections) {
+          <a mat-stroked-button class="action-btn" [attr.href]="preview ? null : receptionDirections" target="_blank" rel="noopener">
+            <mat-icon>directions</mat-icon>
+            {{ t('wedding.directions') }}
+          </a>
+          }
+        </div>
+      </article>
+      }
+
+      <div class="calendar">
+        <p class="calendar-label"><mat-icon>event</mat-icon>{{ t('wedding.addToCalendar') }}</p>
+        <div class="calendar-buttons">
+          <a mat-stroked-button class="action-btn" [attr.href]="preview ? null : googleCalendarLink()" target="_blank" rel="noopener">
+            Google
+          </a>
+          <button mat-stroked-button type="button" class="action-btn" (click)="downloadIcs()">
+            Apple / Outlook
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dress code & extra info -->
+    @if (invitation.dressCode || invitation.additionalInfo) {
+    <section class="section info-section">
+      @if (invitation.dressCode) {
+      <div class="info-item">
+        <mat-icon>checkroom</mat-icon>
+        <div>
+          <p class="eyebrow">{{ t('guest.dressCode') }}</p>
+          <p class="info-text">{{ invitation.dressCode }}</p>
+        </div>
+      </div>
+      }
+      @if (invitation.additionalInfo) {
+      <div class="info-item">
+        <mat-icon>info</mat-icon>
+        <div>
+          <p class="eyebrow">{{ t('guest.additionalInfo') }}</p>
+          <p class="info-text">{{ invitation.additionalInfo }}</p>
+        </div>
+      </div>
+      }
+    </section>
+    }
+
+    <!-- Gifts -->
+    @if (hasGifts) {
+    <section class="section gifts-section" id="gifts">
+      <p class="eyebrow">{{ t('wedding.giftsTitle') }}</p>
+      @if (w.giftNote) { <p class="message small">{{ w.giftNote }}</p> }
+      @if (w.giftListUrl) {
+      <a mat-stroked-button class="action-btn" [attr.href]="preview ? null : w.giftListUrl" target="_blank" rel="noopener">
+        <mat-icon>redeem</mat-icon>
+        {{ t('wedding.viewGiftList') }}
+      </a>
+      }
+      @for (account of bankAccounts; track $index) {
+      <div class="bank-card">
+        <div class="bank-text">
+          @if (account.holder) { <span class="bank-holder">{{ account.holder }}</span> }
+          @if (account.bank) { <span class="bank-name">{{ account.bank }}</span> }
+          <span class="iban">{{ account.iban }}</span>
+        </div>
+        <button mat-icon-button type="button" (click)="copyIban(account.iban)" [attr.aria-label]="t('wedding.copyIban')">
+          <mat-icon>content_copy</mat-icon>
+        </button>
+      </div>
+      }
+    </section>
+    }
+
+    <!-- Playlist -->
+    @if (invitation.spotifyPlaylistUrl) {
+    <section class="section">
+      <p class="eyebrow">{{ t('guest.playlist') }}</p>
+      <a mat-stroked-button class="action-btn spotify" [attr.href]="preview ? null : invitation.spotifyPlaylistUrl" target="_blank" rel="noopener">
+        <mat-icon>library_music</mat-icon>
+        {{ t('guest.openSpotify') }}
+      </a>
+    </section>
+    }
+
+    <!-- RSVP -->
+    <section class="section rsvp-section" id="rsvp" #rsvpSection>
+      <p class="eyebrow">{{ t('rsvp.title') }}</p>
+      @if (previous) {
+      <div class="my-answer" [class.declined]="previous.rsvpStatus !== 'confirmed'">
+        <mat-icon>{{ previous.rsvpStatus === 'confirmed' ? 'check_circle' : 'cancel' }}</mat-icon>
+        <div>
+          <strong>{{ previous.name }} · {{ t(previous.rsvpStatus === 'confirmed' ? 'rsvp.attending' : 'rsvp.notAttending') }}</strong>
+          @if (previous.rsvpStatus === 'confirmed') { <span>{{ party(previous.adults, previous.children) }}</span> }
+        </div>
+      </div>
+      }
+      @if (closed) {
+      <p class="message small">{{ t('rsvp.closedText', { date: date(invitation.rsvpDeadline, 'full') }) }}</p>
+      } @else {
+      @if (invitation.rsvpDeadline) {
+      <p class="message small">{{ t('wedding.respondBy', { date: date(invitation.rsvpDeadline, 'full') }) }}</p>
+      }
+      <button mat-flat-button type="button" class="primary-btn" (click)="onRsvp()">
+        <mat-icon>{{ previous ? 'edit' : 'how_to_reg' }}</mat-icon>
+        {{ t(previous ? 'rsvp.changeAnswer' : 'wedding.rsvpCta') }}
+      </button>
+      }
+    </section>
+
+    <!-- Contact -->
+    @if (invitation.hostContact || invitation.hostEmail) {
+    <section class="section contact-section">
+      <p class="eyebrow">{{ t('guest.questions') }}</p>
+      <div class="contact-buttons">
+        @if (invitation.hostContact) {
+        <a mat-stroked-button class="action-btn" [attr.href]="preview ? null : 'tel:' + invitation.hostContact">
+          <mat-icon>call</mat-icon>
+          {{ t('wedding.call') }}
+        </a>
+        }
+        @if (invitation.hostEmail) {
+        <a mat-stroked-button class="action-btn" [attr.href]="preview ? null : 'mailto:' + invitation.hostEmail">
+          <mat-icon>mail</mat-icon>
+          Email
+        </a>
+        }
+      </div>
+    </section>
+    }
+
+    <footer class="footer">
+      <p class="footer-names">{{ coupleLine() }}</p>
+      <p class="footer-date">{{ date(invitation.eventDate, 'full') }}</p>
+    </footer>
+  </main>
+
+  <!-- Sticky RSVP bar (thumb-reachable on phones); hidden while the RSVP section's own button is on screen -->
+  @if (!closed) {
+  <!-- Zero-height anchor: the bar floats over the page and adds no space at the bottom -->
+  <div class="rsvp-bar-anchor">
+    <div class="rsvp-bar" [class.hidden]="rsvpSectionVisible()" [attr.aria-hidden]="rsvpSectionVisible()"
+      [attr.inert]="rsvpSectionVisible() ? '' : null">
+      <button mat-flat-button type="button" class="primary-btn" (click)="onRsvp()">
+        <mat-icon>{{ previous ? 'edit' : 'how_to_reg' }}</mat-icon>
+        {{ t(previous ? 'rsvp.changeAnswer' : 'wedding.rsvpCta') }}
+      </button>
+    </div>
+  </div>
+  }
+</div>

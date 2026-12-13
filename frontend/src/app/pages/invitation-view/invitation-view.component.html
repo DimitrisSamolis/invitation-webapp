@@ -19,6 +19,8 @@
     <p>{{ 'guest.inactiveText' | t }}</p>
   </div>
 </div>
+} @else if (isWedding && weddingOpened) {
+<app-wedding-page [invitation]="invitation" [previous]="previous" (rsvp)="openRsvpDialog()"></app-wedding-page>
 } @else {
 <div class="invitation-page" [style.--primary-color]="getPrimaryColor()" [style.--accent-color]="getAccentColor()"
   [style.background-image]="getBackgroundImage()" [style.--title-font]="getTitleFont()"
@@ -34,11 +36,11 @@
   <!-- Floating Header -->
   <div class="floating-header">
     <h1>{{ invitation.title }}</h1>
-    <p class="hosted-by">{{ 'guest.hostedBy' | t: { name: invitation.hostName } }}</p>
   </div>
 
   <!-- Animated Envelope -->
-  <div class="envelope-container" (click)="openDetailsDialog()">
+  <div class="envelope-container" role="button" tabindex="0" (click)="openInvitation()"
+    (keydown.enter)="openInvitation()" (keydown.space)="openInvitation()">
     <div class="envelope" [class.bounce]="!envelopeClicked">
       <div class="envelope-back"></div>
       <div class="envelope-front">

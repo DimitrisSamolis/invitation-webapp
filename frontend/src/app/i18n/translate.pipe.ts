@@ -4,7 +4,7 @@ import { I18nService, Lang } from './i18n.service';
 /**
  * Usage:
  *   {{ 'common.save' | t }}
- *   {{ 'guest.hostedBy' | t: { name: hostName } }}
+ *   {{ 'rsvp.thankYou' | t: { name: guestName } }}
  *   {{ 'guest.invited' | t: null : 'el' }}   // force a language
  *
  * Impure so it re-renders when the language signal changes.

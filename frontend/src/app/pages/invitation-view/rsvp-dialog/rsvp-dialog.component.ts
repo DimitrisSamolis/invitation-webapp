@@ -5,7 +5,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatRadioModule } from '@angular/material/radio';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -32,7 +31,6 @@ export interface RsvpDialogData {
     MatIconModule,
     MatFormFieldModule,
     MatInputModule,
-    MatRadioModule,
     MatProgressSpinnerModule,
     MatDialogModule,
     MatSnackBarModule,
@@ -82,6 +80,10 @@ export class RsvpDialogComponent {
 
   get attending(): boolean {
     return this.rsvpForm.get('rsvpStatus')?.value === 'confirmed';
+  }
+
+  setStatus(status: 'confirmed' | 'declined') {
+    this.rsvpForm.get('rsvpStatus')?.setValue(status);
   }
 
   get adults(): number {

@@ -1,7 +1,9 @@
+export type EventType = 'wedding' | 'baptism' | 'wedding-baptism' | 'birthday' | 'corporate' | 'party' | 'other';
+
 export interface Invitation {
   _id?: string;
   title: string;
-  eventType: 'wedding' | 'birthday' | 'corporate' | 'party' | 'other';
+  eventType: EventType;
   eventDate: Date;
   eventTime: string;
   venue: string;
@@ -32,11 +34,41 @@ export interface Invitation {
   dressCode?: string;
   additionalInfo?: string;
   isActive: boolean;
+  /** Wedding-only details; the ceremony uses venue/eventDate/eventTime */
+  wedding?: WeddingDetails;
   /** Default language guests see ('el' Greek, 'en' English) */
   language?: 'el' | 'en';
   slug?: string;
   createdAt?: Date;
   updatedAt?: Date;
+}
+
+export interface BankAccount {
+  holder: string;
+  bank: string;
+  iban: string;
+}
+
+/** Details for weddings, baptisms and wedding + baptism. For a baptism alone, bride/groom = mother/father. */
+export interface WeddingDetails {
+  brideName?: string;
+  groomName?: string;
+  childName?: string;
+  /** Νονοί */
+  godparents?: string;
+  brideParents?: string;
+  groomParents?: string;
+  koumbaroi?: string;
+  reception?: {
+    venue?: string;
+    address?: string;
+    mapUrl?: string;
+    time?: string;
+  };
+  giftListUrl?: string;
+  giftNote?: string;
+  bankAccounts?: BankAccount[];
+  showCountdown?: boolean;
 }
 
 export interface Guest {

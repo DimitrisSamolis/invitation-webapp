@@ -16,6 +16,26 @@ app-language-toggle {
   margin-right: 12px;
 }
 
+// Phones: icons only, so everything fits on one line
+@media (max-width: 480px) {
+  mat-toolbar {
+    padding: 0 8px;
+  }
+
+  .label {
+    display: none;
+  }
+
+  app-language-toggle {
+    margin-right: 4px;
+  }
+
+  a[mat-button] {
+    min-width: 44px;
+    padding: 0 8px;
+  }
+}
+
 .user-info {
   display: flex;
   align-items: center;

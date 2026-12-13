@@ -96,14 +96,20 @@ body {
 
 // RSVP Dialog responsive panel
 .rsvp-dialog-panel {
-  max-width: 95vw !important;
-
   .mat-mdc-dialog-surface {
     border-radius: 16px !important;
+    // The dialog content scrolls itself; the surface must not add a second scrollbar
+    overflow: hidden !important;
   }
+}
 
-  @media (max-width: 480px) {
-    max-width: 92vw !important;
+// On phones the RSVP dialog is a bottom sheet
+.rsvp-sheet {
+  max-height: 92vh !important;
+  max-height: 92dvh !important;
+
+  .mat-mdc-dialog-surface {
+    border-radius: 20px 20px 0 0 !important;
   }
 }
 
@@ -119,6 +125,85 @@ body {
 
   .mat-mdc-dialog-container {
     padding: 0 !important;
+  }
+}
+
+// Tables become stacked cards on phones. Cells need [attr.data-label];
+// .cell-primary is the card's heading, .cell-actions holds the buttons.
+@media (max-width: 600px) {
+  .table-cards-wrap {
+    overflow-x: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  table.table-cards {
+    min-width: 0 !important;
+    display: block;
+    background: transparent;
+
+    thead,
+    .mat-mdc-header-row {
+      display: none;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mat-mdc-row {
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      padding: 12px 16px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .mat-mdc-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 36px;
+      padding: 4px 0 !important;
+      border: none;
+      text-align: right;
+      font-size: 0.9rem;
+
+      &[data-label]::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        color: #888;
+        font-size: 0.8rem;
+        text-align: left;
+      }
+    }
+
+    .mat-mdc-cell.cell-primary {
+      display: block;
+      text-align: left;
+      font-size: 1.05rem;
+      font-weight: 500;
+      padding-bottom: 8px !important;
+      margin-bottom: 4px;
+      border-bottom: 1px solid #f0f0f0;
+
+      &::before {
+        display: none;
+      }
+    }
+
+    .mat-mdc-cell.cell-actions {
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      padding-top: 8px !important;
+      border-top: 1px solid #f0f0f0;
+    }
   }
 }
 

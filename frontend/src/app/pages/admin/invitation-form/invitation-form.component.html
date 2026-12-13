@@ -75,6 +75,8 @@
                 <mat-label>{{ 'form.eventType' | t }}</mat-label>
                 <mat-select formControlName="eventType" (selectionChange)="onEventTypeChange($event.value)">
                   <mat-option value="wedding">💒 {{ 'eventType.wedding' | t }}</mat-option>
+                  <mat-option value="baptism">🕊️ {{ 'eventType.baptism' | t }}</mat-option>
+                  <mat-option value="wedding-baptism">💍 {{ 'eventType.wedding-baptism' | t }}</mat-option>
                   <mat-option value="birthday">🎂 {{ 'eventType.birthday' | t }}</mat-option>
                   <mat-option value="corporate">💼 {{ 'eventType.corporate' | t }}</mat-option>
                   <mat-option value="party">🎉 {{ 'eventType.party' | t }}</mat-option>
@@ -134,8 +136,60 @@
               </mat-form-field>
             </div>
 
-            <!-- Venue -->
-            <h3 class="section-title">{{ 'form.addressDetails' | t }}</h3>
+            @if (isWedding) {
+            <!-- The couple (wedding only) -->
+            <div formGroupName="wedding">
+              <!-- Wedding: the couple. Baptism alone: the parents (same fields, labelled mother/father). -->
+              <h3 class="section-title">{{ (hasCouple ? 'wedding.coupleSection' : 'baptism.parentsSection') | t }}</h3>
+              <div class="form-row two-col">
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ (hasCouple ? 'wedding.brideName' : 'baptism.motherName') | t }}</mat-label>
+                  <input matInput formControlName="brideName" [placeholder]="'wedding.brideNamePlaceholder' | t">
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ (hasCouple ? 'wedding.groomName' : 'baptism.fatherName') | t }}</mat-label>
+                  <input matInput formControlName="groomName" [placeholder]="'wedding.groomNamePlaceholder' | t">
+                </mat-form-field>
+              </div>
+              @if (hasCouple) {
+              <div class="form-row two-col">
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'wedding.brideParents' | t }}</mat-label>
+                  <input matInput formControlName="brideParents" [placeholder]="'wedding.parentsPlaceholder' | t">
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'wedding.groomParents' | t }}</mat-label>
+                  <input matInput formControlName="groomParents" [placeholder]="'wedding.parentsPlaceholder' | t">
+                </mat-form-field>
+              </div>
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>{{ 'wedding.koumbaroi' | t }}</mat-label>
+                  <input matInput formControlName="koumbaroi" [placeholder]="'wedding.koumbaroiPlaceholder' | t">
+                </mat-form-field>
+              </div>
+              }
+
+              @if (hasChild) {
+              <!-- Baptism: the child and the godparents -->
+              <h3 class="section-title">{{ 'baptism.childSection' | t }}</h3>
+              <div class="form-row two-col">
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'baptism.childName' | t }}</mat-label>
+                  <input matInput formControlName="childName" [placeholder]="'baptism.childNamePlaceholder' | t">
+                  <mat-hint>{{ 'baptism.childNameHint' | t }}</mat-hint>
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'baptism.godparents' | t }}</mat-label>
+                  <input matInput formControlName="godparents" [placeholder]="'baptism.godparentsPlaceholder' | t">
+                </mat-form-field>
+              </div>
+              }
+            </div>
+            }
+
+            <!-- Venue (for weddings: the church ceremony) -->
+            <h3 class="section-title">{{ (isWedding ? (hasCouple && hasChild ? 'wedding.ceremoniesSection' : 'wedding.ceremonySection') : 'form.addressDetails') | t }}</h3>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
@@ -160,6 +214,42 @@
                 <mat-hint>{{ 'form.mapLinkHint' | t }}</mat-hint>
               </mat-form-field>
             </div>
+
+            @if (isWedding) {
+            <div formGroupName="wedding">
+              <!-- Reception (wedding only) -->
+              <div formGroupName="reception">
+                <h3 class="section-title">{{ 'wedding.receptionSection' | t }}</h3>
+                <div class="form-row two-col">
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ 'wedding.receptionVenue' | t }}</mat-label>
+                    <input matInput formControlName="venue" [placeholder]="'wedding.receptionVenuePlaceholder' | t">
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ 'wedding.receptionTime' | t }}</mat-label>
+                    <input matInput formControlName="time" [placeholder]="'wedding.receptionTimePlaceholder' | t">
+                  </mat-form-field>
+                </div>
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>{{ 'form.address' | t }}</mat-label>
+                    <input matInput formControlName="address" [placeholder]="'form.addressPlaceholder' | t">
+                  </mat-form-field>
+                </div>
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>{{ 'form.mapLink' | t }}</mat-label>
+                    <input matInput formControlName="mapUrl" placeholder="https://maps.google.com/...">
+                    <mat-icon matSuffix>map</mat-icon>
+                    @if (invitationForm.get('wedding.reception.mapUrl')?.hasError('pattern')) {
+                    <mat-error>{{ 'wedding.linkError' | t }}</mat-error>
+                    }
+                  </mat-form-field>
+                </div>
+                <p class="section-hint">{{ 'wedding.receptionHint' | t }}</p>
+              </div>
+            </div>
+            }
 
             <!-- Event Description -->
             <h3 class="section-title">{{ 'form.eventDetails' | t }}</h3>
@@ -203,6 +293,72 @@
                 <mat-hint>{{ 'form.spotifyHint' | t }}</mat-hint>
               </mat-form-field>
             </div>
+
+            @if (isWedding) {
+            <!-- Gifts (wedding only) -->
+            <div formGroupName="wedding">
+              <h3 class="section-title">{{ 'wedding.giftsSection' | t }}</h3>
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>{{ 'wedding.giftListUrl' | t }}</mat-label>
+                  <input matInput formControlName="giftListUrl" placeholder="https://...">
+                  <mat-icon matSuffix>redeem</mat-icon>
+                  @if (invitationForm.get('wedding.giftListUrl')?.hasError('pattern')) {
+                  <mat-error>{{ 'wedding.linkError' | t }}</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>{{ 'wedding.giftNote' | t }}</mat-label>
+                  <textarea matInput formControlName="giftNote" rows="2"
+                    [placeholder]="'wedding.giftNotePlaceholder' | t"></textarea>
+                </mat-form-field>
+              </div>
+
+              <div formArrayName="bankAccounts" class="bank-accounts">
+                @for (account of bankAccounts.controls; track account; let i = $index) {
+                <div class="bank-account" [formGroupName]="i">
+                  <div class="form-row two-col">
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ 'wedding.accountHolder' | t }}</mat-label>
+                      <input matInput formControlName="holder">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ 'wedding.bank' | t }}</mat-label>
+                      <input matInput formControlName="bank" [placeholder]="'wedding.bankPlaceholder' | t">
+                    </mat-form-field>
+                  </div>
+                  <div class="iban-row">
+                    <mat-form-field appearance="outline" class="full-width">
+                      <mat-label>IBAN</mat-label>
+                      <input matInput formControlName="iban" placeholder="GR16 0110 1250 0000 0001 2300 695" autocomplete="off">
+                      @if (account.get('iban')?.hasError('pattern')) {
+                      <mat-error>{{ 'wedding.ibanError' | t }}</mat-error>
+                      }
+                    </mat-form-field>
+                    <button mat-icon-button type="button" color="warn" (click)="removeBankAccount(i)"
+                      [matTooltip]="'common.delete' | t">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </div>
+                </div>
+                }
+                @if (canAddBankAccount) {
+                <button mat-stroked-button type="button" (click)="addBankAccount()">
+                  <mat-icon>account_balance</mat-icon>
+                  {{ 'wedding.addBankAccount' | t }}
+                </button>
+                }
+              </div>
+
+              <div class="toggle-field countdown-toggle">
+                <mat-slide-toggle formControlName="showCountdown" color="primary">
+                  {{ 'wedding.showCountdown' | t }}
+                </mat-slide-toggle>
+              </div>
+            </div>
+            }
 
             <!-- Host Info -->
             <h3 class="section-title">{{ 'form.hostInfo' | t }}</h3>
@@ -452,9 +608,6 @@
                   '--subtitle-color': getPreviewSubtitleColor()
                 }">
                 <h1>{{ invitationForm.get('title')?.value || ('preview.titlePlaceholder' | t: null : previewLang) }}</h1>
-                <p class="preview-hosted-by">
-                  {{ 'guest.hostedBy' | t: { name: invitationForm.get('hostName')?.value || ('preview.yourName' | t: null : previewLang) } : previewLang }}
-                </p>
               </div>
 
               <!-- Animated Envelope -->
@@ -478,6 +631,15 @@
                   {{ 'guest.tapToOpen' | t: null : previewLang }}
                 </p>
               </div>
+              } @else if (isWedding) {
+              <!-- Wedding page, exactly as guests see it after opening the envelope -->
+              <div class="preview-wedding">
+                <button mat-icon-button type="button" class="preview-wedding-close" (click)="closePreviewDetails()"
+                  [matTooltip]="'form.closePreview' | t">
+                  <mat-icon>close</mat-icon>
+                </button>
+                <app-wedding-page [invitation]="previewInvitation" [lang]="previewLang" [preview]="true"></app-wedding-page>
+              </div>
               } @else {
               <!-- Inline Details View -->
               <div class="preview-details-inline">
@@ -491,7 +653,6 @@
                     <span>{{ 'eventType.' + (invitationForm.get('eventType')?.value || 'other') | t: null : previewLang }}</span>
                   </div>
                   <h2>{{ invitationForm.get('title')?.value || ('preview.eventTitle' | t: null : previewLang) }}</h2>
-                  <p>{{ 'guest.hostedBy' | t: { name: invitationForm.get('hostName')?.value || ('preview.hostName' | t: null : previewLang) } : previewLang }}</p>
                 </div>
 
                 <div class="preview-details-content">

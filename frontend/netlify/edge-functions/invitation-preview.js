@@ -18,18 +18,18 @@ const CRAWLERS = /bot\b|crawler|spider|preview|facebookexternalhit|facebot|whats
 
 const DEFAULT_API = 'https://invitation-webapp.onrender.com/api';
 
-const EVENT_EMOJI = { wedding: '💍', birthday: '🎂', corporate: '💼', party: '🎉', other: '✉️' };
+const EVENT_EMOJI = {
+  wedding: '💍', baptism: '🕊️', 'wedding-baptism': '💍', birthday: '🎂', corporate: '💼', party: '🎉', other: '✉️'
+};
 
 const TEXT = {
   en: {
-    hostedBy: (name) => `Hosted by ${name}`,
     invited: "You're invited!",
     siteName: 'Invitation',
     locale: 'en-US',
     ogLocale: 'en_US'
   },
   el: {
-    hostedBy: (name) => `Διοργάνωση: ${name}`,
     invited: 'Είστε καλεσμένοι!',
     siteName: 'Πρόσκληση',
     locale: 'el-GR',
@@ -75,14 +75,22 @@ async function fetchPreview(api, id, timeoutMs) {
 function buildTags(invitation, pageUrl, imageUrl) {
   const text = invitation.language === 'el' ? TEXT.el : TEXT.en;
   const emoji = EVENT_EMOJI[invitation.eventType] || EVENT_EMOJI.other;
-  const title = `${emoji} ${invitation.title || text.invited}`;
+  // Weddings: "💍 Μαρία & Γιώργος"; baptisms: "🕊️ Ελένη" (when the names are set)
+  const type = invitation.eventType;
+  let couple = '';
+  if (type === 'wedding' || type === 'wedding-baptism') {
+    couple = [invitation.brideName, invitation.groomName].filter(Boolean).join(' & ');
+  } else if (type === 'baptism') {
+    couple = invitation.childName || '';
+  }
+  const title = `${emoji} ${couple || invitation.title || text.invited}`;
 
-  // e.g. "📅 Παρασκευή 26 Φεβρουαρίου 2027, 18:00 · 📍 Ιερός ναός ... · Διοργάνωση: ..."
+  // e.g. "Είστε καλεσμένοι! · 📅 Παρασκευή 26 Φεβρουαρίου 2027, 18:00 · 📍 Ιερός ναός ..."
   const when = [formatDate(invitation.eventDate, text), invitation.eventTime].filter(Boolean).join(', ');
   const description = [
+    couple ? invitation.title : '',
     when ? `📅 ${when}` : '',
-    invitation.venue ? `📍 ${invitation.venue}` : '',
-    invitation.hostName ? text.hostedBy(invitation.hostName) : ''
+    invitation.venue ? `📍 ${invitation.venue}` : ''
   ].filter(Boolean).join(' · ');
 
   const t = escapeHtml(title);

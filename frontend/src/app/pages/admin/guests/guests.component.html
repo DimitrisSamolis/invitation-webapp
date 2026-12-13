@@ -42,11 +42,11 @@
     </mat-card>
   </div>
 
-  <mat-card>
-    <table mat-table [dataSource]="guests" class="full-width">
+  <mat-card class="table-cards-wrap">
+    <table mat-table [dataSource]="guests" class="full-width table-cards">
       <ng-container matColumnDef="name">
         <th mat-header-cell *matHeaderCellDef>{{ 'common.name' | t }}</th>
-        <td mat-cell *matCellDef="let guest">
+        <td mat-cell *matCellDef="let guest" class="cell-primary" [attr.data-label]="'common.name' | t">
           {{ guest.name }}
           @if (guest.phone) {
           <a class="guest-phone" [href]="'tel:' + guest.phone">{{ guest.phone }}</a>
@@ -56,7 +56,7 @@
 
       <ng-container matColumnDef="invitation">
         <th mat-header-cell *matHeaderCellDef>{{ 'guests.colInvitation' | t }}</th>
-        <td mat-cell *matCellDef="let guest">
+        <td mat-cell *matCellDef="let guest" [attr.data-label]="'guests.colInvitation' | t">
           @if (getInvitationTitle(guest)) {
           <a [routerLink]="['/admin/invitations']">
             {{ getInvitationTitle(guest) }}
@@ -69,12 +69,12 @@
 
       <ng-container matColumnDef="numberOfGuests">
         <th mat-header-cell *matHeaderCellDef>{{ 'guests.colGuests' | t }}</th>
-        <td mat-cell *matCellDef="let guest">{{ partyLabel(guest) }}</td>
+        <td mat-cell *matCellDef="let guest" [attr.data-label]="'guests.colGuests' | t">{{ partyLabel(guest) }}</td>
       </ng-container>
 
       <ng-container matColumnDef="rsvpStatus">
         <th mat-header-cell *matHeaderCellDef>{{ 'guests.colStatus' | t }}</th>
-        <td mat-cell *matCellDef="let guest">
+        <td mat-cell *matCellDef="let guest" [attr.data-label]="'guests.colStatus' | t">
           <span class="status-chip" [class]="guest.rsvpStatus">
             {{ 'guestStatus.' + guest.rsvpStatus | t }}
           </span>
@@ -83,7 +83,7 @@
 
       <ng-container matColumnDef="message">
         <th mat-header-cell *matHeaderCellDef>{{ 'guests.colMessage' | t }}</th>
-        <td mat-cell *matCellDef="let guest">
+        <td mat-cell *matCellDef="let guest" [attr.data-label]="'guests.colMessage' | t">
           @if (guest.message) {
           <span class="guest-message"
             [matTooltip]="guest.message">{{ guest.message | slice:0:30 }}{{ guest.message.length > 30 ? '...' : '' }}</span>
@@ -95,14 +95,14 @@
 
       <ng-container matColumnDef="respondedAt">
         <th mat-header-cell *matHeaderCellDef>{{ 'guests.colResponded' | t }}</th>
-        <td mat-cell *matCellDef="let guest">
+        <td mat-cell *matCellDef="let guest" [attr.data-label]="'guests.colResponded' | t">
           {{ guest.respondedAt ? (guest.respondedAt | ldate:'short') : '-' }}
         </td>
       </ng-container>
 
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>{{ 'common.actions' | t }}</th>
-        <td mat-cell *matCellDef="let guest">
+        <td mat-cell *matCellDef="let guest" class="cell-actions">
           <button mat-icon-button [matMenuTriggerFor]="statusMenu">
             <mat-icon>more_vert</mat-icon>
           </button>

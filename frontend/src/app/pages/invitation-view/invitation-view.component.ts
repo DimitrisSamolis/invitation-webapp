@@ -13,7 +13,9 @@ import { AnimationCanvasComponent, AnimationType } from '../../components/animat
 import { InvitationDetailsDialogComponent } from './invitation-details-dialog/invitation-details-dialog.component';
 import { RsvpDialogComponent } from './rsvp-dialog/rsvp-dialog.component';
 import { GuestService } from '../../services/guest.service';
-import { RsvpMemoryService } from '../../services/rsvp-memory.service';
+import { RsvpMemoryService, StoredRsvp } from '../../services/rsvp-memory.service';
+import { WeddingPageComponent } from './wedding-page/wedding-page.component';
+import { usesCeremonyPage } from '../../utils/event-kind';
 import { I18nService } from '../../i18n/i18n.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { LanguageToggleComponent } from '../../components/language-toggle/language-toggle.component';
@@ -31,7 +33,8 @@ import { LanguageToggleComponent } from '../../components/language-toggle/langua
     MatDialogModule,
     AnimationCanvasComponent,
     TranslatePipe,
-    LanguageToggleComponent
+    LanguageToggleComponent,
+    WeddingPageComponent
   ],
   templateUrl: './invitation-view.component.html',
   styleUrl: './invitation-view.component.scss'
@@ -40,6 +43,15 @@ export class InvitationViewComponent implements OnInit {
   invitation: Invitation | null = null;
   loading = true;
   envelopeClicked = false;
+  /** Weddings open into a full page after the envelope */
+  weddingOpened = false;
+  /** Answer saved in this browser */
+  previous: StoredRsvp | null = null;
+
+  /** Wedding, baptism and wedding + baptism open into the full page */
+  get isWedding(): boolean {
+    return usesCeremonyPage(this.invitation?.eventType);
+  }
 
   constructor(
     private route: ActivatedRoute,
@@ -71,13 +83,32 @@ export class InvitationViewComponent implements OnInit {
   /** Bring the answer saved in this browser up to date (the host may have changed or removed it). */
   private refreshStoredAnswer(invitationId: string) {
     const stored = this.rsvpMemory.get(invitationId);
+    this.previous = stored;
     if (!stored) return;
     this.guestService.lookupRsvp(invitationId, stored.guestId, stored.editToken).subscribe({
-      next: (guest) => this.rsvpMemory.refresh(invitationId, guest),
+      next: (guest) => {
+        this.rsvpMemory.refresh(invitationId, guest);
+        this.previous = this.rsvpMemory.get(invitationId);
+      },
       error: (err) => {
-        if (err?.status === 404) this.rsvpMemory.clear(invitationId);
+        if (err?.status === 404) {
+          this.rsvpMemory.clear(invitationId);
+          this.previous = null;
+        }
       }
     });
+  }
+
+  /** Envelope tapped: weddings open the full page, other events the details dialog */
+  openInvitation() {
+    if (!this.invitation) return;
+    if (this.isWedding) {
+      this.envelopeClicked = true;
+      this.weddingOpened = true;
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    this.openDetailsDialog();
   }
 
   openDetailsDialog() {
@@ -101,10 +132,21 @@ export class InvitationViewComponent implements OnInit {
   openRsvpDialog() {
     if (!this.invitation) return;
 
+    const id = this.invitation._id!;
+    // Phones: a bottom sheet across the full width; larger screens: a centred card
+    const phone = window.matchMedia('(max-width: 600px)').matches;
     this.dialog.open(RsvpDialogComponent, {
-      data: { invitation: this.invitation, previous: this.rsvpMemory.get(this.invitation._id!) },
-      panelClass: 'rsvp-dialog-panel',
-      maxWidth: '95vw'
+      data: { invitation: this.invitation, previous: this.rsvpMemory.get(id) },
+      panelClass: phone ? ['rsvp-dialog-panel', 'rsvp-sheet'] : 'rsvp-dialog-panel',
+      width: phone ? '100vw' : undefined,
+      maxWidth: phone ? '100vw' : '95vw',
+      maxHeight: '92vh',
+      position: phone ? { bottom: '0' } : undefined,
+      // Don't focus the name field (and open the keyboard) before the guest has seen the form
+      autoFocus: 'dialog'
+    }).afterClosed().subscribe(() => {
+      // Show the new answer on the page
+      this.previous = this.rsvpMemory.get(id);
     });
   }
 
@@ -126,6 +168,8 @@ export class InvitationViewComponent implements OnInit {
   getEventIcon(eventType: string): string {
     const icons: Record<string, string> = {
       wedding: 'favorite',
+      baptism: 'child_care',
+      'wedding-baptism': 'favorite',
       birthday: 'cake',
       corporate: 'business',
       party: 'celebration',

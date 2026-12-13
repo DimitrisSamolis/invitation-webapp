@@ -1,7 +1,7 @@
 <mat-toolbar color="primary">
   <a routerLink="/" class="logo">
     <mat-icon>celebration</mat-icon>
-    <span>{{ 'header.appName' | t }}</span>
+    <span class="label">{{ 'header.appName' | t }}</span>
   </a>
 
   <span class="mat-toolbar-spacer"></span>
@@ -9,9 +9,9 @@
   <app-language-toggle [light]="true"></app-language-toggle>
 
   @if (authService.isLoggedIn()) {
-  <a mat-button routerLink="/admin">
+  <a mat-button routerLink="/admin" [attr.aria-label]="'header.dashboard' | t">
     <mat-icon>dashboard</mat-icon>
-    {{ 'header.dashboard' | t }}
+    <span class="label">{{ 'header.dashboard' | t }}</span>
   </a>
   <button mat-icon-button [matMenuTriggerFor]="userMenu">
     <mat-icon>account_circle</mat-icon>
@@ -27,9 +27,9 @@
     </button>
   </mat-menu>
   } @else {
-  <a mat-button routerLink="/login">
+  <a mat-button routerLink="/login" [attr.aria-label]="'header.login' | t">
     <mat-icon>login</mat-icon>
-    {{ 'header.login' | t }}
+    <span class="label">{{ 'header.login' | t }}</span>
   </a>
   }
 </mat-toolbar>

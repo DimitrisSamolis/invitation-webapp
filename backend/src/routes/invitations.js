@@ -9,6 +9,16 @@ const { imageSize } = require('../utils/imageSize');
 
 const router = express.Router();
 
+// Wedding links are shown to guests as buttons; only allow web links
+function weddingLinkError(body) {
+  const w = body && body.wedding;
+  if (!w) return null;
+  const links = [w.reception && w.reception.mapUrl, w.giftListUrl].filter(Boolean);
+  return links.every((u) => /^https?:\/\//i.test(String(u).trim()))
+    ? null
+    : 'Links must start with http:// or https://';
+}
+
 // Get dashboard stats
 router.get('/stats', auth, async (req, res) => {
   try {
@@ -69,7 +79,7 @@ router.get('/:id/preview', async (req, res) => {
       return res.status(404).json({ message: 'Invitation not found' });
     }
     const invitation = await Invitation.findById(req.params.id)
-      .select('title hostName eventType eventDate eventTime venue language isActive customStyles.backgroundImage')
+      .select('title hostName eventType eventDate eventTime venue language isActive customStyles.backgroundImage wedding.brideName wedding.groomName wedding.childName wedding.reception.venue')
       .lean();
     if (!invitation || !invitation.isActive) {
       return res.status(404).json({ message: 'Invitation not found' });
@@ -92,6 +102,10 @@ router.get('/:id/preview', async (req, res) => {
       eventTime: invitation.eventTime,
       venue: invitation.venue,
       language: invitation.language || 'en',
+      brideName: invitation.wedding?.brideName || '',
+      groomName: invitation.wedding?.groomName || '',
+      childName: invitation.wedding?.childName || '',
+      receptionVenue: invitation.wedding?.reception?.venue || '',
       hasImage: !!image,
       imageWidth: size?.width,
       imageHeight: size?.height,
@@ -151,7 +165,7 @@ router.get('/slug/:slug', async (req, res) => {
 // Create invitation
 router.post('/', auth, [
   body('title').trim().notEmpty().withMessage('Title is required'),
-  body('eventType').isIn(['wedding', 'birthday', 'corporate', 'party', 'other']),
+  body('eventType').isIn(['wedding', 'baptism', 'wedding-baptism', 'birthday', 'corporate', 'party', 'other']),
   body('eventDate').isISO8601().withMessage('Valid event date is required'),
   body('eventTime').notEmpty().withMessage('Event time is required'),
   body('venue').notEmpty().withMessage('Venue is required'),
@@ -163,6 +177,11 @@ router.post('/', auth, [
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({ errors: errors.array() });
+    }
+
+    const linkError = weddingLinkError(req.body);
+    if (linkError) {
+      return res.status(400).json({ message: linkError });
     }
 
     // Build the slug server-side so any alphabet (e.g. Greek) works,
@@ -201,6 +220,11 @@ router.put('/:id', auth, async (req, res) => {
 
     if (req.body.language && !['el', 'en'].includes(req.body.language)) {
       return res.status(400).json({ message: 'Language must be "el" or "en"' });
+    }
+
+    const linkError = weddingLinkError(req.body);
+    if (linkError) {
+      return res.status(400).json({ message: linkError });
     }
 
     // Remove empty theme to avoid ObjectId cast error

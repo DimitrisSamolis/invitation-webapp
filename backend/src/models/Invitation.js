@@ -1,5 +1,12 @@
 const mongoose = require('mongoose');
 
+// Bank account shown on wedding invitations for gifts
+const bankAccountSchema = new mongoose.Schema({
+  holder: { type: String, trim: true, maxlength: 120, default: '' },
+  bank: { type: String, trim: true, maxlength: 80, default: '' },
+  iban: { type: String, trim: true, maxlength: 40, default: '' }
+}, { _id: false });
+
 const invitationSchema = new mongoose.Schema({
   title: {
     type: String,
@@ -8,7 +15,7 @@ const invitationSchema = new mongoose.Schema({
   },
   eventType: {
     type: String,
-    enum: ['wedding', 'birthday', 'corporate', 'party', 'other'],
+    enum: ['wedding', 'baptism', 'wedding-baptism', 'birthday', 'corporate', 'party', 'other'],
     required: true
   },
   eventDate: {
@@ -93,6 +100,31 @@ const invitationSchema = new mongoose.Schema({
   isActive: {
     type: Boolean,
     default: true
+  },
+  // Details for weddings, baptisms and wedding + baptism. The ceremony uses the main venue/date/time above.
+  // For a baptism on its own, brideName/groomName hold the mother's and father's names.
+  wedding: {
+    brideName: { type: String, trim: true, maxlength: 80, default: '' },
+    groomName: { type: String, trim: true, maxlength: 80, default: '' },
+    childName: { type: String, trim: true, maxlength: 80, default: '' },
+    godparents: { type: String, trim: true, maxlength: 300, default: '' },
+    brideParents: { type: String, trim: true, maxlength: 200, default: '' },
+    groomParents: { type: String, trim: true, maxlength: 200, default: '' },
+    koumbaroi: { type: String, trim: true, maxlength: 300, default: '' },
+    reception: {
+      venue: { type: String, trim: true, maxlength: 200, default: '' },
+      address: { type: String, trim: true, maxlength: 300, default: '' },
+      mapUrl: { type: String, trim: true, maxlength: 1000, default: '' },
+      time: { type: String, trim: true, maxlength: 20, default: '' }
+    },
+    giftListUrl: { type: String, trim: true, maxlength: 1000, default: '' },
+    giftNote: { type: String, trim: true, maxlength: 1000, default: '' },
+    bankAccounts: {
+      type: [bankAccountSchema],
+      default: [],
+      validate: { validator: (v) => v.length <= 5, message: 'Up to 5 bank accounts' }
+    },
+    showCountdown: { type: Boolean, default: true }
   },
   // Default language guests see the invitation in
   language: {

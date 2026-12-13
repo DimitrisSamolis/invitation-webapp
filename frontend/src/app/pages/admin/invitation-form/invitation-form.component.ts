@@ -1,6 +1,6 @@
 import { Component, OnInit, ViewChild, ElementRef, effect } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -21,11 +21,16 @@ import { MatDividerModule } from '@angular/material/divider';
 import { Clipboard, ClipboardModule } from '@angular/cdk/clipboard';
 import { InvitationService } from '../../../services/invitation.service';
 import { ThemeService } from '../../../services/theme.service';
-import { Theme, Invitation } from '../../../models/models';
+import { Theme, Invitation, BankAccount } from '../../../models/models';
+
+// Links shown to guests must be web links
+const WEB_LINK = /^https?:\/\/\S+$/i;
 import { AnimationCanvasComponent } from '../../../components/animation-canvas/animation-canvas.component';
 import { I18nService, LANGUAGES, Lang } from '../../../i18n/i18n.service';
 import { TranslatePipe, LocalDatePipe } from '../../../i18n/translate.pipe';
 import { compressImage, ImageCompressError } from '../../../utils/image-compress';
+import { WeddingPageComponent } from '../../invitation-view/wedding-page/wedding-page.component';
+import { hasChild, hasCouple, usesCeremonyPage } from '../../../utils/event-kind';
 
 // Interface for built-in themes
 interface BuiltInTheme {
@@ -63,6 +68,7 @@ interface BuiltInTheme {
     ClipboardModule,
     MatDialogModule,
     AnimationCanvasComponent,
+    WeddingPageComponent,
     TranslatePipe,
     LocalDatePipe
   ],
@@ -104,6 +110,12 @@ export class InvitationFormComponent implements OnInit {
       { id: 'balloon-fiesta', name: 'Balloon Fiesta', description: 'Flying balloons', gradient: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)', primaryColor: '#ff6b95', accentColor: '#fed6e3', animation: 'balloons' },
       { id: 'cosmic-party', name: 'Cosmic Party', description: 'Starry night', gradient: 'linear-gradient(135deg, #0c0c3d 0%, #4a00e0 100%)', primaryColor: '#8e2de2', accentColor: '#4a00e0', animation: 'stars' },
       { id: 'candy-pop', name: 'Candy Pop', description: 'Sweet sparkles', gradient: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)', primaryColor: '#ff9a9e', accentColor: '#fecfef', animation: 'sparkles' }
+    ],
+    baptism: [
+      { id: 'little-angel', name: 'Little Angel', description: 'Twinkling stars', gradient: 'linear-gradient(135deg, #8ec5fc 0%, #e0c3fc 100%)', primaryColor: '#6a8fc7', accentColor: '#e0c3fc', animation: 'stars' },
+      { id: 'sweet-blossom', name: 'Sweet Blossom', description: 'Floating hearts', gradient: 'linear-gradient(135deg, #f6d5e5 0%, #fbeee6 100%)', primaryColor: '#c9879f', accentColor: '#fbeee6', animation: 'hearts' },
+      { id: 'olive-branch', name: 'Olive Branch', description: 'Soft sparkles', gradient: 'linear-gradient(135deg, #a8b89a 0%, #f1ede4 100%)', primaryColor: '#7d8b6a', accentColor: '#f1ede4', animation: 'sparkles' },
+      { id: 'balloon-baby', name: 'Balloon Party', description: 'Flying balloons', gradient: 'linear-gradient(135deg, #fddb92 0%, #d1fdff 100%)', primaryColor: '#d4a24c', accentColor: '#d1fdff', animation: 'balloons' }
     ],
     corporate: [
       { id: 'professional-blue', name: 'Professional Blue', description: 'Elegant stars', gradient: 'linear-gradient(135deg, #1a237e 0%, #534bae 100%)', primaryColor: '#1a237e', accentColor: '#534bae', animation: 'stars' },
@@ -159,6 +171,26 @@ export class InvitationFormComponent implements OnInit {
       isActive: [true],
       selectedThemeId: [''],
       spotifyPlaylistUrl: [''],
+      // Wedding-only details (the main venue/date/time is the church ceremony)
+      wedding: this.fb.group({
+        brideName: ['', Validators.maxLength(80)],
+        groomName: ['', Validators.maxLength(80)],
+        childName: ['', Validators.maxLength(80)],
+        godparents: ['', Validators.maxLength(300)],
+        brideParents: ['', Validators.maxLength(200)],
+        groomParents: ['', Validators.maxLength(200)],
+        koumbaroi: ['', Validators.maxLength(300)],
+        reception: this.fb.group({
+          venue: ['', Validators.maxLength(200)],
+          address: ['', Validators.maxLength(300)],
+          mapUrl: ['', Validators.pattern(WEB_LINK)],
+          time: ['', Validators.maxLength(20)]
+        }),
+        giftListUrl: ['', Validators.pattern(WEB_LINK)],
+        giftNote: ['', Validators.maxLength(1000)],
+        bankAccounts: this.fb.array<FormGroup>([]),
+        showCountdown: [true]
+      }),
       customStyles: this.fb.group({
         primaryColor: ['#667eea'],
         accentColor: ['#764ba2'],
@@ -172,6 +204,81 @@ export class InvitationFormComponent implements OnInit {
         subtitleColor: ['#ffffff']
       })
     });
+
+    // Keep the live preview's invitation object in sync with the form
+    this.previewInvitation = this.buildPreviewInvitation();
+    this.invitationForm.valueChanges.subscribe(() => {
+      this.previewInvitation = this.buildPreviewInvitation();
+    });
+
+    // On phones the form comes first; the preview opens from the button at the bottom
+    this.showPreview = typeof window === 'undefined' || window.matchMedia('(min-width: 1100px)').matches;
+
+    // Weddings/baptisms: fill "Host Name" from the couple's (or parents') names until the creator types their own
+    let autoHostName = '';
+    this.invitationForm.get('wedding')?.valueChanges.subscribe(() => {
+      if (!this.isWedding) return;
+      const host = this.invitationForm.get('hostName');
+      const couple = this.coupleNames();
+      if (couple && (!host?.value || host.value === autoHostName)) {
+        autoHostName = couple;
+        host?.setValue(couple, { emitEvent: false });
+      }
+    });
+  }
+
+  /** Wedding, baptism or wedding + baptism: shows the extra sections and the full-page preview */
+  get isWedding(): boolean {
+    return usesCeremonyPage(this.invitationForm.get('eventType')?.value);
+  }
+
+  /** Bride & groom fields are labelled as mother & father for a baptism on its own */
+  get hasCouple(): boolean {
+    return hasCouple(this.invitationForm.get('eventType')?.value);
+  }
+
+  get hasChild(): boolean {
+    return hasChild(this.invitationForm.get('eventType')?.value);
+  }
+
+  /** Invitation built from the current form values, for the wedding page preview */
+  previewInvitation!: Invitation;
+
+  private buildPreviewInvitation(): Invitation {
+    const v = this.invitationForm.getRawValue();
+    return { ...v, _id: this.invitationId || 'preview', isActive: true } as Invitation;
+  }
+
+  get bankAccounts(): FormArray<FormGroup> {
+    return this.invitationForm.get('wedding.bankAccounts') as FormArray<FormGroup>;
+  }
+
+  /** "Maria & George" from the bride and groom names */
+  coupleNames(): string {
+    const w = this.invitationForm.get('wedding')?.value || {};
+    return [w.brideName, w.groomName].map((n: string) => (n || '').trim()).filter(Boolean).join(' & ');
+  }
+
+  private bankAccountGroup(account?: Partial<BankAccount>): FormGroup {
+    return this.fb.group({
+      holder: [account?.holder || '', Validators.maxLength(120)],
+      bank: [account?.bank || '', Validators.maxLength(80)],
+      iban: [account?.iban || '', [Validators.maxLength(40), Validators.pattern(/^[A-Za-z]{2}[0-9A-Za-z ]{10,38}$/)]]
+    });
+  }
+
+  get canAddBankAccount(): boolean {
+    return this.bankAccounts.length < 5;
+  }
+
+  addBankAccount() {
+    if (this.canAddBankAccount) {
+      this.bankAccounts.push(this.bankAccountGroup());
+    }
+  }
+
+  removeBankAccount(index: number) {
+    this.bankAccounts.removeAt(index);
   }
 
   ngOnInit() {
@@ -203,6 +310,11 @@ export class InvitationFormComponent implements OnInit {
           eventDate: new Date(invitation.eventDate),
           rsvpDeadline: invitation.rsvpDeadline ? new Date(invitation.rsvpDeadline) : null
         });
+
+        // FormArray.patchValue only fills existing rows, so rebuild the bank accounts
+        this.bankAccounts.clear();
+        (invitation.wedding?.bankAccounts || []).slice(0, 5)
+          .forEach(account => this.bankAccounts.push(this.bankAccountGroup(account)));
 
         // Restore the selected built-in theme
         if (invitation.selectedThemeId) {
@@ -362,6 +474,8 @@ export class InvitationFormComponent implements OnInit {
   getEventIcon(eventType: string): string {
     const icons: { [key: string]: string } = {
       wedding: 'favorite',
+      baptism: 'child_care',
+      'wedding-baptism': 'favorite',
       birthday: 'cake',
       corporate: 'business',
       party: 'celebration',
@@ -427,6 +541,10 @@ export class InvitationFormComponent implements OnInit {
   // Get themes for current event type
   getThemesForEventType(): BuiltInTheme[] {
     const eventType = this.invitationForm.get('eventType')?.value || 'wedding';
+    // Wedding + baptism offers both the wedding and the baptism themes
+    if (eventType === 'wedding-baptism') {
+      return [...this.builtInThemes['wedding'], ...this.builtInThemes['baptism']];
+    }
     return this.builtInThemes[eventType] || this.builtInThemes['other'];
   }
 

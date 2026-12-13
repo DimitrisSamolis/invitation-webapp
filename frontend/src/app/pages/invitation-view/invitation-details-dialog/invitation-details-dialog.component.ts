@@ -47,6 +47,8 @@ export class InvitationDetailsDialogComponent {
   getEventIcon(eventType: string): string {
     const icons: Record<string, string> = {
       wedding: 'favorite',
+      baptism: 'child_care',
+      'wedding-baptism': 'favorite',
       birthday: 'cake',
       corporate: 'business',
       party: 'celebration',
