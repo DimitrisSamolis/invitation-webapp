@@ -49,13 +49,21 @@ export interface BankAccount {
   iban: string;
 }
 
+/** A koumbaros/koumbara or godparent; gender picks the Greek label */
+export interface Person {
+  name: string;
+  gender: 'm' | 'f';
+}
+
 /** Details for weddings, baptisms and wedding + baptism. For a baptism alone, bride/groom = mother/father. */
 export interface WeddingDetails {
   brideName?: string;
   groomName?: string;
   childName?: string;
-  /** Νονοί */
+  /** Νονοί, joined into one line (older invitations only have this) */
   godparents?: string;
+  godparentsList?: Person[];
+  koumbaroiList?: Person[];
   brideParents?: string;
   groomParents?: string;
   koumbaroi?: string;

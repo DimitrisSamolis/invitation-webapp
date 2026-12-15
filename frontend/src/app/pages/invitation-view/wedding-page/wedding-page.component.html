@@ -94,10 +94,10 @@
         </div>
         }
       </div>
-      @if (isCoupleEvent && w.koumbaroi) {
+      @if (isCoupleEvent && koumbaroi.length) {
       <div class="family koumbaroi">
-        <span class="family-label">{{ t('wedding.koumbaroiShort') }}</span>
-        <span class="family-names">{{ w.koumbaroi }}</span>
+        <span class="family-label">{{ roleLabel('koumbaros', koumbaroi) }}</span>
+        <span class="family-names">{{ names(koumbaroi) }}</span>
       </div>
       }
       @if (isChildEvent && !isBaptismOnly && child) {
@@ -107,10 +107,10 @@
         <span class="family-names child-name">{{ child }}</span>
       </div>
       }
-      @if (isChildEvent && w.godparents) {
+      @if (isChildEvent && godparents.length) {
       <div class="family koumbaroi">
-        <span class="family-label">{{ t('baptism.godparentsShort') }}</span>
-        <span class="family-names">{{ w.godparents }}</span>
+        <span class="family-label">{{ roleLabel('godparent', godparents) }}</span>
+        <span class="family-names">{{ names(godparents) }}</span>
       </div>
       }
     </section>

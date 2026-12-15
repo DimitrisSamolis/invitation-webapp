@@ -1566,6 +1566,74 @@ mat-form-field {
   margin-bottom: 8px;
 }
 
+/* Koumbaroi / godparents lists */
+.people-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 20px;
+
+  > button {
+    align-self: flex-start;
+  }
+}
+
+.people-title {
+  margin: 0 0 8px;
+  font-weight: 500;
+  color: #444;
+
+  .optional {
+    font-weight: 400;
+    color: #888;
+  }
+}
+
+.person-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  .person-name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .gender-toggle {
+    margin-top: 8px;
+    height: 40px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  > button {
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+}
+
+/* Phones: name on its own line, gender and delete below it */
+@media (max-width: 480px) {
+  .person-row {
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0f0f0;
+
+    .person-name {
+      flex-basis: 100%;
+    }
+
+    .gender-toggle {
+      margin-top: -12px;
+    }
+
+    > button {
+      margin-top: -16px;
+      margin-left: auto;
+    }
+  }
+}
+
 /* ---------- Wedding page inside the live preview ---------- */
 
 .preview-wedding {

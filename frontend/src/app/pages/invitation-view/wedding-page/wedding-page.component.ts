@@ -3,7 +3,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Clipboard, ClipboardModule } from '@angular/cdk/clipboard';
-import { BankAccount, Invitation, WeddingDetails } from '../../../models/models';
+import { BankAccount, Invitation, Person, WeddingDetails } from '../../../models/models';
+import { PersonRole, joinNames, namedPeople, roleLabelKey } from '../../../utils/people';
 import { StoredRsvp } from '../../../services/rsvp-memory.service';
 import { I18nService, Lang } from '../../../i18n/i18n.service';
 import { AnimationCanvasComponent, AnimationType } from '../../../components/animation-canvas/animation-canvas.component';
@@ -147,10 +148,28 @@ export class WeddingPageComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.isBaptismOnly ? 'child_care' : 'favorite';
   }
 
+  /** Koumbaroi with a name (older invitations: split from the one-line field) */
+  get koumbaroi(): Person[] {
+    return namedPeople(this.w.koumbaroiList, this.w.koumbaroi);
+  }
+
+  get godparents(): Person[] {
+    return namedPeople(this.w.godparentsList, this.w.godparents);
+  }
+
+  /** "Κουμπάρος" / "Κουμπάρα" / "Κουμπάρες" / "Κουμπάροι", "Νονός" / "Νονά" / "Νονές" / "Νονοί" */
+  roleLabel(role: PersonRole, people: Person[]): string {
+    return this.t(roleLabelKey(role, people));
+  }
+
+  names(people: Person[]): string {
+    return joinNames(people);
+  }
+
   get hasFamilies(): boolean {
-    if (this.isBaptismOnly) return !!(this.parentsOrCouple() || this.w.godparents);
-    return !!(this.w.brideParents || this.w.groomParents || this.w.koumbaroi
-      || (this.isChildEvent && (this.child || this.w.godparents)));
+    if (this.isBaptismOnly) return !!(this.parentsOrCouple() || this.godparents.length);
+    return !!(this.w.brideParents || this.w.groomParents || this.koumbaroi.length
+      || (this.isChildEvent && (this.child || this.godparents.length)));
   }
 
   get hasReception(): boolean {

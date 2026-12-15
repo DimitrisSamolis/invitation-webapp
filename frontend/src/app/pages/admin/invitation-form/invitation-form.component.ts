@@ -18,10 +18,11 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDividerModule } from '@angular/material/divider';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { Clipboard, ClipboardModule } from '@angular/cdk/clipboard';
 import { InvitationService } from '../../../services/invitation.service';
 import { ThemeService } from '../../../services/theme.service';
-import { Theme, Invitation, BankAccount } from '../../../models/models';
+import { Theme, Invitation, BankAccount, Person } from '../../../models/models';
 
 // Links shown to guests must be web links
 const WEB_LINK = /^https?:\/\/\S+$/i;
@@ -31,6 +32,11 @@ import { TranslatePipe, LocalDatePipe } from '../../../i18n/translate.pipe';
 import { compressImage, ImageCompressError } from '../../../utils/image-compress';
 import { WeddingPageComponent } from '../../invitation-view/wedding-page/wedding-page.component';
 import { hasChild, hasCouple, usesCeremonyPage } from '../../../utils/event-kind';
+import {
+  MAX_PEOPLE, PersonRole, joinNames, peopleFromLegacy, personLabelKey, roleLabelKey
+} from '../../../utils/people';
+
+type PeopleListName = 'koumbaroiList' | 'godparentsList';
 
 // Interface for built-in themes
 interface BuiltInTheme {
@@ -65,6 +71,7 @@ interface BuiltInTheme {
     MatTooltipModule,
     MatTabsModule,
     MatDividerModule,
+    MatButtonToggleModule,
     ClipboardModule,
     MatDialogModule,
     AnimationCanvasComponent,
@@ -189,6 +196,8 @@ export class InvitationFormComponent implements OnInit {
         giftListUrl: ['', Validators.pattern(WEB_LINK)],
         giftNote: ['', Validators.maxLength(1000)],
         bankAccounts: this.fb.array<FormGroup>([]),
+        koumbaroiList: this.fb.array<FormGroup>([]),
+        godparentsList: this.fb.array<FormGroup>([]),
         showCountdown: [true]
       }),
       customStyles: this.fb.group({
@@ -281,6 +290,60 @@ export class InvitationFormComponent implements OnInit {
     this.bankAccounts.removeAt(index);
   }
 
+  // ---- Koumbaroi & godparents: any number of people, each a man or a woman ----
+
+  peopleList(list: PeopleListName): FormArray<FormGroup> {
+    return this.invitationForm.get(`wedding.${list}`) as FormArray<FormGroup>;
+  }
+
+  get koumbaroiList(): FormArray<FormGroup> {
+    return this.peopleList('koumbaroiList');
+  }
+
+  get godparentsList(): FormArray<FormGroup> {
+    return this.peopleList('godparentsList');
+  }
+
+  private personGroup(person?: Partial<Person>): FormGroup {
+    return this.fb.group({
+      name: [person?.name || '', Validators.maxLength(80)],
+      gender: [person?.gender === 'f' ? 'f' : 'm']
+    });
+  }
+
+  canAddPerson(list: PeopleListName): boolean {
+    return this.peopleList(list).length < MAX_PEOPLE;
+  }
+
+  addPerson(list: PeopleListName) {
+    if (this.canAddPerson(list)) {
+      this.peopleList(list).push(this.personGroup());
+    }
+  }
+
+  removePerson(list: PeopleListName, index: number) {
+    this.peopleList(list).removeAt(index);
+  }
+
+  /** Section heading that follows the people added: "Κουμπάρος", "Κουμπάρα", "Κουμπάρες", "Κουμπάροι"... */
+  roleLabel(role: PersonRole): string {
+    const list = role === 'koumbaros' ? this.koumbaroiList : this.godparentsList;
+    return this.i18n.t(roleLabelKey(role, list.getRawValue() as Person[]));
+  }
+
+  /** Label for one row: "Κουμπάρος"/"Κουμπάρα", "Νονός"/"Νονά" */
+  personLabel(role: PersonRole, gender: Person['gender']): string {
+    return this.i18n.t(personLabelKey(role, gender));
+  }
+
+  /** Fill a list from the saved invitation; older invitations only have one text line */
+  private fillPeople(list: PeopleListName, people: Person[] | undefined, legacy: string | undefined) {
+    const array = this.peopleList(list);
+    array.clear();
+    const source = people?.length ? people : peopleFromLegacy(legacy);
+    source.slice(0, MAX_PEOPLE).forEach(person => array.push(this.personGroup(person)));
+  }
+
   ngOnInit() {
     this.loadThemes();
 
@@ -315,6 +378,8 @@ export class InvitationFormComponent implements OnInit {
         this.bankAccounts.clear();
         (invitation.wedding?.bankAccounts || []).slice(0, 5)
           .forEach(account => this.bankAccounts.push(this.bankAccountGroup(account)));
+        this.fillPeople('koumbaroiList', invitation.wedding?.koumbaroiList, invitation.wedding?.koumbaroi);
+        this.fillPeople('godparentsList', invitation.wedding?.godparentsList, invitation.wedding?.godparents);
 
         // Restore the selected built-in theme
         if (invitation.selectedThemeId) {
@@ -359,6 +424,17 @@ export class InvitationFormComponent implements OnInit {
     this.saving = true;
     // The slug is generated on the server from the title (Unicode-safe, so Greek titles work)
     const formData = this.invitationForm.value;
+
+    // Drop empty rows, and keep the one-line name fields in step with the lists
+    if (formData.wedding) {
+      const clean = (people: Person[] = []) => people
+        .map(p => ({ name: (p.name || '').trim(), gender: p.gender === 'f' ? 'f' as const : 'm' as const }))
+        .filter(p => p.name);
+      formData.wedding.koumbaroiList = clean(formData.wedding.koumbaroiList);
+      formData.wedding.godparentsList = clean(formData.wedding.godparentsList);
+      formData.wedding.koumbaroi = joinNames(formData.wedding.koumbaroiList);
+      formData.wedding.godparents = joinNames(formData.wedding.godparentsList);
+    }
 
     const request = this.isEdit
       ? this.invitationService.update(this.invitationId!, formData)

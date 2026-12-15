@@ -162,27 +162,72 @@
                   <input matInput formControlName="groomParents" [placeholder]="'wedding.parentsPlaceholder' | t">
                 </mat-form-field>
               </div>
-              <div class="form-row">
-                <mat-form-field appearance="outline" class="full-width">
-                  <mat-label>{{ 'wedding.koumbaroi' | t }}</mat-label>
-                  <input matInput formControlName="koumbaroi" [placeholder]="'wedding.koumbaroiPlaceholder' | t">
-                </mat-form-field>
+              <!-- Koumbaroi: any number, each a man or a woman; the heading follows (Κουμπάρος, Κουμπάρα, Κουμπάρες, Κουμπάροι) -->
+              <div class="people-list" formArrayName="koumbaroiList">
+                <p class="people-title">{{ roleLabel('koumbaros') }} <span class="optional">({{ 'common.optional' | t }})</span></p>
+                @for (person of koumbaroiList.controls; track person; let i = $index) {
+                <div class="person-row" [formGroupName]="i">
+                  <mat-form-field appearance="outline" class="person-name">
+                    <mat-label>{{ personLabel('koumbaros', person.get('gender')?.value) }}</mat-label>
+                    <input matInput formControlName="name" [placeholder]="'people.namePlaceholder' | t">
+                  </mat-form-field>
+                  <mat-button-toggle-group formControlName="gender" class="gender-toggle" hideSingleSelectionIndicator
+                    [attr.aria-label]="'people.gender' | t">
+                    <mat-button-toggle value="m">{{ 'people.male' | t }}</mat-button-toggle>
+                    <mat-button-toggle value="f">{{ 'people.female' | t }}</mat-button-toggle>
+                  </mat-button-toggle-group>
+                  <button mat-icon-button type="button" color="warn" (click)="removePerson('koumbaroiList', i)"
+                    [matTooltip]="'common.delete' | t">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+                }
+                @if (canAddPerson('koumbaroiList')) {
+                <button mat-stroked-button type="button" (click)="addPerson('koumbaroiList')">
+                  <mat-icon>person_add</mat-icon>
+                  {{ 'people.addKoumbaros' | t }}
+                </button>
+                }
               </div>
               }
 
               @if (hasChild) {
               <!-- Baptism: the child and the godparents -->
               <h3 class="section-title">{{ 'baptism.childSection' | t }}</h3>
-              <div class="form-row two-col">
-                <mat-form-field appearance="outline">
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="full-width">
                   <mat-label>{{ 'baptism.childName' | t }}</mat-label>
                   <input matInput formControlName="childName" [placeholder]="'baptism.childNamePlaceholder' | t">
                   <mat-hint>{{ 'baptism.childNameHint' | t }}</mat-hint>
                 </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>{{ 'baptism.godparents' | t }}</mat-label>
-                  <input matInput formControlName="godparents" [placeholder]="'baptism.godparentsPlaceholder' | t">
-                </mat-form-field>
+              </div>
+
+              <!-- Godparents: any number, each a man or a woman; the heading follows (Νονός, Νονά, Νονές, Νονοί) -->
+              <div class="people-list" formArrayName="godparentsList">
+                <p class="people-title">{{ roleLabel('godparent') }}</p>
+                @for (person of godparentsList.controls; track person; let i = $index) {
+                <div class="person-row" [formGroupName]="i">
+                  <mat-form-field appearance="outline" class="person-name">
+                    <mat-label>{{ personLabel('godparent', person.get('gender')?.value) }}</mat-label>
+                    <input matInput formControlName="name" [placeholder]="'people.namePlaceholder' | t">
+                  </mat-form-field>
+                  <mat-button-toggle-group formControlName="gender" class="gender-toggle" hideSingleSelectionIndicator
+                    [attr.aria-label]="'people.gender' | t">
+                    <mat-button-toggle value="m">{{ 'people.male' | t }}</mat-button-toggle>
+                    <mat-button-toggle value="f">{{ 'people.female' | t }}</mat-button-toggle>
+                  </mat-button-toggle-group>
+                  <button mat-icon-button type="button" color="warn" (click)="removePerson('godparentsList', i)"
+                    [matTooltip]="'common.delete' | t">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+                }
+                @if (canAddPerson('godparentsList')) {
+                <button mat-stroked-button type="button" (click)="addPerson('godparentsList')">
+                  <mat-icon>person_add</mat-icon>
+                  {{ 'people.addGodparent' | t }}
+                </button>
+                }
               </div>
               }
             </div>

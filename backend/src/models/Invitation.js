@@ -7,6 +7,19 @@ const bankAccountSchema = new mongoose.Schema({
   iban: { type: String, trim: true, maxlength: 40, default: '' }
 }, { _id: false });
 
+// Koumbaros/koumbara or godparent; gender picks the Greek label (Κουμπάρος/Κουμπάρα, Νονός/Νονά)
+const personSchema = new mongoose.Schema({
+  name: { type: String, trim: true, maxlength: 80, default: '' },
+  gender: { type: String, enum: ['m', 'f'], default: 'm' }
+}, { _id: false });
+
+const MAX_PEOPLE = 6;
+const peopleList = {
+  type: [personSchema],
+  default: [],
+  validate: { validator: (v) => v.length <= MAX_PEOPLE, message: `Up to ${MAX_PEOPLE} people` }
+};
+
 const invitationSchema = new mongoose.Schema({
   title: {
     type: String,
@@ -107,10 +120,13 @@ const invitationSchema = new mongoose.Schema({
     brideName: { type: String, trim: true, maxlength: 80, default: '' },
     groomName: { type: String, trim: true, maxlength: 80, default: '' },
     childName: { type: String, trim: true, maxlength: 80, default: '' },
-    godparents: { type: String, trim: true, maxlength: 300, default: '' },
+    // Names joined into one line ("Κώστας & Άννα"); kept for older invitations and simple display
+    godparents: { type: String, trim: true, maxlength: 600, default: '' },
+    godparentsList: peopleList,
     brideParents: { type: String, trim: true, maxlength: 200, default: '' },
     groomParents: { type: String, trim: true, maxlength: 200, default: '' },
-    koumbaroi: { type: String, trim: true, maxlength: 300, default: '' },
+    koumbaroi: { type: String, trim: true, maxlength: 600, default: '' },
+    koumbaroiList: peopleList,
     reception: {
       venue: { type: String, trim: true, maxlength: 200, default: '' },
       address: { type: String, trim: true, maxlength: 300, default: '' },

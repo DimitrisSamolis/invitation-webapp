@@ -18,6 +18,9 @@
   min-height: 100svh;
   background: var(--paper);
   color: var(--ink);
+  // Nothing (animations, the hidden RSVP bar) may stick out below the page.
+  // 'clip' (unlike 'hidden') keeps the sticky RSVP bar working.
+  overflow: clip;
   font-family: 'Roboto', 'Helvetica Neue', sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
@@ -543,7 +546,7 @@
 
 // Footer
 .footer {
-  padding: 40px 0 24px;
+  padding: 40px 0 calc(24px + env(safe-area-inset-bottom));
   text-align: center;
 }
 
@@ -579,13 +582,16 @@
   justify-content: center;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, rgba(251, 248, 244, 0) 0%, rgba(251, 248, 244, 0.95) 35%);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0s;
 
-  // Slides away instead of being removed, so the page height doesn't jump
+  // Fades out with a small nudge. Sliding it fully down would push it past the end of the page
+  // and leave an empty strip below the footer.
   &.hidden {
     opacity: 0;
-    transform: translateY(100%);
+    visibility: hidden;
+    transform: translateY(12px);
     pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
   }
 }
 
